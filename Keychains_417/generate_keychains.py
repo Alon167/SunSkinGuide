@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Two-colour Hebrew keychains -> STL parts, Bambu Studio 3MF, PNG preview.
+"""Two-colour Hebrew bubble keychains -> STL parts, Bambu Studio 3MF, PNG preview.
 
+The base silhouette is the grown outline of the three text lines plus a keyring loop on the left.
 Usage: python3 generate_keychains.py [--only N]
 Needs: numpy, pillow, fonttools, shapely, mapbox_earcut
 """
@@ -19,7 +20,7 @@ from fontTools.pens.basePen import BasePen
 from fontTools.ttLib import TTFont
 from PIL import Image, ImageDraw, ImageFont
 from shapely import affinity
-from shapely.geometry import MultiPolygon, Polygon
+from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
@@ -27,19 +28,20 @@ OUT = os.path.dirname(os.path.abspath(__file__))
 FONT = '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'
 
 # ---- geometry (mm) ----
-W, H = 70.0, 30.0
-CORNER_R = 6.0
-BASE_T = 3.08          # 0.20 first layer + 18 x 0.16 -> colour change lands exactly on a layer boundary
-TEXT_T = 0.80          # 5 layers @ 0.16
-EDGE_R = 1.0           # top-edge round-over (bottom stays flat)
+MAX_W = 70.0                # including the keyring loop
+BASE_T = 2.8
+TEXT_T = 1.2                # total 4.0
+BORDER = 2.6                # base = text grown by this much
+FUSE_R = 3.0                # closing radius that fuses letters and lines into one bubble
+RING_R = 5.75               # loop outer diameter 11.5
 HOLE_D = 5.0
-HOLE_WALL = 3.5        # material between hole and left edge (spec minimum 2.5)
-HOLE_X, HOLE_Y = HOLE_WALL + HOLE_D / 2, H / 2
-TEXT_X0, TEXT_X1 = HOLE_X + HOLE_D / 2 + 2.0, W - 3.0
-TEXT_Y0, TEXT_Y1 = 2.6, H - 2.6
-LINE_GAP = 1.5
-MAX_EM = (11.0, 7.0, 6.0)   # name, role, 417
-GROW = 0.10                 # stroke thickening for a 0.4 nozzle
+RING_OVERLAP = 3.2          # how far the loop disc reaches into the body
+BASE_STEPS = ((0.16, 0.30), (0.16, 0.60))   # stepped round-over on the base top edge: (height, inset)
+TEXT_STEPS = ((0.16, 0.15), (0.16, 0.30))   # same on the letters (bevel)
+LINE_GAP = 1.0
+MAX_EM = (13.0, 8.0, 11.0)  # name, role, 417
+BOLD_K = 0.035              # extra stroke per side as a fraction of em (heavier than the font)
+MIN_GAP = 0.55              # smallest gap kept between / inside letters for a 0.4 nozzle
 
 PINK = ('#E90070', '#FFC1DC')
 BLUE = ('#005BDB', '#75E7FF')
@@ -135,56 +137,112 @@ def visual_order(s):
     return ''.join(''.join(r if ltr else r[::-1]) for ltr, r in reversed(runs))
 
 
-def line_raw(s):
+def line_raw(s, track=0.0):
     x, parts = 0.0, []
     for ch in visual_order(s):
         shp, adv = glyph(ch)
         if shp is not None and not shp.is_empty:
             parts.append(affinity.translate(shp, x, 0))
-        x += adv
+        x += adv + track
     return unary_union(parts)
 
 
+def polys(g):
+    return [] if g.is_empty else list(g.geoms) if hasattr(g, 'geoms') else [g]
+
+
 def n_parts(g):
-    return len(g.geoms) if isinstance(g, MultiPolygon) else (0 if g.is_empty else 1)
+    return len(polys(g))
 
 
-def soften(g):
-    """Round inner + outer corners (rounded-font look) and thicken strokes slightly."""
-    g = g.buffer(0.25, quad_segs=4).buffer(-0.25, quad_segs=4)
-    g = g.buffer(-0.15, quad_segs=4).buffer(0.15 + GROW, quad_segs=4)
-    return g.simplify(0.01)
+def close(g, r):
+    return g.buffer(r, quad_segs=6).buffer(-r, quad_segs=6)
 
 
-def layout_text(lines):
-    raws = [line_raw(s) for s in lines]
-    avail_w = TEXT_X1 - TEXT_X0 - 2 * GROW
-    ems = []
-    for raw, mx in zip(raws, MAX_EM):
-        x0, _, x1, _ = raw.bounds
-        ems.append(min(mx, avail_w / (x1 - x0)))
-    heights = [(r.bounds[3] - r.bounds[1]) * e for r, e in zip(raws, ems)]
-    total = sum(heights) + LINE_GAP * (len(lines) - 1)
-    avail_h = TEXT_Y1 - TEXT_Y0 - 2 * GROW
-    if total > avail_h:  # shrink every line together until the block fits
-        k = (avail_h - LINE_GAP * (len(lines) - 1)) / sum(heights)
-        ems = [e * k for e in ems]
-        heights = [h * k for h in heights]
-        total = sum(heights) + LINE_GAP * (len(lines) - 1)
-    cx = (TEXT_X0 + TEXT_X1) / 2
-    y = (TEXT_Y0 + TEXT_Y1) / 2 + total / 2
-    out = []
-    for raw, em, h, s in zip(raws, ems, heights, lines):
-        g = affinity.scale(raw, em, em, origin=(0, 0))
-        x0, y0, x1, y1 = g.bounds
-        g = affinity.translate(g, cx - (x0 + x1) / 2, y - y1)
-        pieces = [soften(p) for p in (g.geoms if isinstance(g, MultiPolygon) else [g])]  # per piece: no bridging
-        soft = unary_union(pieces)
-        if any(n_parts(p) != 1 for p in pieces) or n_parts(soft) != n_parts(g):
-            raise SystemExit(f'softening changed glyph pieces in {s!r}: {n_parts(g)} -> {n_parts(soft)}')
-        out.append(soft)
-        y -= h + LINE_GAP
-    return unary_union(out), ems
+def separate(pieces):
+    """Cut a symmetric MIN_GAP groove wherever two grown pieces got too close (keeps ק / ה / ״ legible)."""
+    m = MIN_GAP
+    out = list(pieces)
+    for i in range(len(out)):
+        for j in range(i + 1, len(out)):
+            if out[i].distance(out[j]) >= m:
+                continue
+            zone = out[i].buffer(m / 2, quad_segs=6).intersection(out[j].buffer(m / 2, quad_segs=6)).buffer(m / 2, quad_segs=6)
+            out[i], out[j] = out[i].difference(zone), out[j].difference(zone)
+    return [p for g in out for p in polys(g) if p.area > 0.15]
+
+
+def build_line(s, em):
+    """Line outline at em mm; each piece is emboldened as far as its own counters/notches allow."""
+    gmax = BOLD_K * em
+    raw = affinity.scale(line_raw(s, 2 * gmax / em), em, em, origin=(0, 0))
+    grown, gs = [], []
+    for p0 in (close(p, 0.2) for p in polys(raw)):
+        for f in (1.0, 0.8, 0.6, 0.4, 0.2, 0.0):
+            g = gmax * f
+            p = p0.buffer(g, quad_segs=6) if g else p0
+            filled = close(p, MIN_GAP / 2).difference(p)
+            if not g or (len(p.interiors) == len(p0.interiors) and not any(q.area > 0.4 for q in polys(filled))):
+                break
+        grown.append(p)
+        gs.append(g)
+    line = unary_union([p.buffer(-0.1, quad_segs=6).buffer(0.1, quad_segs=6) for p in separate(grown)])
+    return line.simplify(0.01), (min(gs), max(gs))
+
+
+def layout_text(lines, avail_w):
+    built = []
+    for s, mx in zip(lines, MAX_EM):
+        em = mx
+        for _ in range(4):
+            geo, g = build_line(s, em)
+            w = geo.bounds[2] - geo.bounds[0]
+            if w <= avail_w + 1e-6:
+                break
+            em *= avail_w / w * 0.995
+        built.append((geo, em, g))
+    y, out = 0.0, []
+    for geo, em, g in built:
+        x0, y0, x1, y1 = geo.bounds
+        out.append(affinity.translate(geo, -(x0 + x1) / 2, y - y1))
+        y -= y1 - y0 + LINE_GAP
+    return out, [b[1] for b in built], [b[2] for b in built]
+
+
+def make_base(line_geos):
+    text = unary_union(line_geos)
+    body = Polygon(close(text.buffer(BORDER, quad_segs=8), FUSE_R).exterior)
+    # keyring loop on the left, level with the line that reaches furthest left (name or role)
+    li = min((0, 1), key=lambda i: line_geos[i].bounds[0])
+    y = (line_geos[li].bounds[1] + line_geos[li].bounds[3]) / 2
+    x0, _, x1, _ = body.bounds
+    xl = body.intersection(LineString([(x0 - 1, y), (x1 + 1, y)])).bounds[0]
+    cx = xl + RING_OVERLAP - RING_R
+    neck = unary_union([Point(cx, y).buffer(RING_R, quad_segs=16),
+                        Point(xl + 3.5, y).buffer(RING_R * 0.9, quad_segs=16)]).convex_hull
+    shape = Polygon(close(unary_union([body, neck]), 1.5).exterior)
+    hole = Point(cx, y).buffer(HOLE_D / 2, quad_segs=24)
+    return shape.difference(hole).simplify(0.01), hole
+
+
+def design(lines):
+    """Fit the whole keychain (loop included) into MAX_W; returns base, text, hole, ems, bold."""
+    avail = MAX_W - 2 * BORDER - (2 * RING_R - RING_OVERLAP)
+    for _ in range(6):
+        line_geos, ems, bold = layout_text(lines, avail)
+        base, hole = make_base(line_geos)
+        w = base.bounds[2] - base.bounds[0]
+        if w <= MAX_W:
+            break
+        avail -= w - MAX_W + 0.2
+    text = unary_union(line_geos)
+    dx, dy = -base.bounds[0], -base.bounds[1]
+    base, text, hole = (affinity.translate(g, dx, dy) for g in (base, text, hole))
+    if not isinstance(base, Polygon) or len(base.interiors) != 1:
+        raise SystemExit(f'base is not one piece with one hole: {lines}')
+    if not text.within(base.buffer(-BORDER + 0.3)) or hole.distance(text) < 1.5:
+        raise SystemExit(f'text too close to the edge or the keyring hole: {lines}')
+    return base, text, hole, ems, bold
 
 
 # ---------------------------------------------------------------- mesh
@@ -214,56 +272,29 @@ class Mesh:
         tri[flip] = tri[flip][:, ::-1]
         self.f.append(np.concatenate(idx_rings)[tri])
 
+    def extrude(self, geom, z0, z1):
+        for p in polys(geom):
+            p = orient(p, 1.0)  # exterior CCW, holes CW
+            rings = [np.array(p.exterior.coords)[:-1]] + [np.array(r.coords)[:-1] for r in p.interiors]
+            lo = [self.verts(r, z0) for r in rings]
+            hi = [self.verts(r, z1) for r in rings]
+            self.cap(lo, rings, top=False)
+            self.cap(hi, rings, top=True)
+            for a, b in zip(lo, hi):
+                self.wall(a, b)
+
     def arrays(self):
         return np.vstack(self.v), np.vstack(self.f).astype(np.int64)
 
 
-def rrect(inset, n=12):
-    r = CORNER_R - inset
-    pts = []
-    for cx, cy, a0 in ((W - CORNER_R, H - CORNER_R, 0), (CORNER_R, H - CORNER_R, 90),
-                       (CORNER_R, CORNER_R, 180), (W - CORNER_R, CORNER_R, 270)):
-        for i in range(n + 1):
-            a = math.radians(a0 + 90 * i / n)
-            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-    return np.array(pts)  # CCW
-
-
-def base_shape():
-    hole = Polygon(np.c_[HOLE_X + HOLE_D / 2 * np.cos(np.linspace(0, 2 * np.pi, 48, endpoint=False)),
-                         HOLE_Y + HOLE_D / 2 * np.sin(np.linspace(0, 2 * np.pi, 48, endpoint=False))])
-    return Polygon(rrect(0)).difference(hole), hole
-
-
-def base_mesh():
+def stepped_solid(geom, z0, height, steps):
+    """Flat-bottomed extrusion whose top edge is rounded over by inset steps (one per layer)."""
     m = Mesh()
-    a = np.linspace(0, 2 * np.pi, 48, endpoint=False)
-    hole = np.c_[HOLE_X + HOLE_D / 2 * np.cos(a), HOLE_Y + HOLE_D / 2 * np.sin(a)][::-1]  # CW
-    rings = [(rrect(0), 0.0), (rrect(0), BASE_T - EDGE_R)]
-    rings += [(rrect(EDGE_R * (1 - math.cos(t))), BASE_T - EDGE_R + EDGE_R * math.sin(t))
-              for t in np.linspace(0, math.pi / 2, 7)[1:]]
-    idx = [m.verts(xy, z) for xy, z in rings]
-    for lo, hi in zip(idx, idx[1:]):
-        m.wall(lo, hi)
-    hb, ht = m.verts(hole, 0.0), m.verts(hole, BASE_T)
-    m.wall(hb, ht)
-    m.cap([idx[0], hb], [rings[0][0], hole], top=False)
-    m.cap([idx[-1], ht], [rings[-1][0], hole], top=True)
-    return m.arrays()
-
-
-def text_mesh(geom):
-    m = Mesh()
-    polys = geom.geoms if isinstance(geom, MultiPolygon) else [geom]
-    for p in polys:
-        p = orient(p, 1.0)  # exterior CCW, holes CW
-        rings = [np.array(p.exterior.coords)[:-1]] + [np.array(r.coords)[:-1] for r in p.interiors]
-        lo = [m.verts(r, BASE_T) for r in rings]
-        hi = [m.verts(r, BASE_T + TEXT_T) for r in rings]
-        m.cap(lo, rings, top=False)
-        m.cap(hi, rings, top=True)
-        for a, b in zip(lo, hi):
-            m.wall(a, b)
+    z = z0 + height - sum(h for h, _ in steps)
+    m.extrude(geom, z0, z)
+    for h, inset in steps:
+        m.extrude(unary_union([p for p in polys(geom.buffer(-inset, quad_segs=6)) if p.area > 0.05]).simplify(0.01), z, z + h)
+        z += h
     return m.arrays()
 
 
@@ -362,38 +393,51 @@ def write_3mf(path, objects, title):
             z.writestr(name, files[name])
 
 
-def grid(n, cols, gap=8.0, bed=256.0):
+def grid(n, cols, cw, ch, gap=8.0, bed=256.0):
     rows = math.ceil(n / cols)
-    w, h = cols * W + (cols - 1) * gap, rows * H + (rows - 1) * gap
-    return [(bed / 2 - w / 2 + (i % cols) * (W + gap) + W / 2,
-             bed / 2 + h / 2 - (i // cols) * (H + gap) - H / 2) for i in range(n)]
+    w, h = cols * cw + (cols - 1) * gap, rows * ch + (rows - 1) * gap
+    return [(bed / 2 - w / 2 + (i % cols) * (cw + gap) + cw / 2,
+             bed / 2 + h / 2 - (i // cols) * (ch + gap) - ch / 2) for i in range(n)]
 
 
 # ---------------------------------------------------------------- preview
+def shade(hex_colour, k):
+    return tuple(int(int(hex_colour[i:i + 2], 16) * k) for i in (1, 3, 5))
+
+
 def preview(models, path, s=10):
-    tw, th, lab, pad = int(W * s), int(H * s), 70, 30
-    cols, rows = 3, math.ceil(len(models) / 3)
+    cw = MAX_W
+    ch = max(m['base'].bounds[3] for m in models)
+    tw, th, lab, pad = int(cw * s), int(ch * s), 60, 30
+    cols = min(3, len(models))
+    rows = math.ceil(len(models) / cols)
     img = Image.new('RGB', (cols * (tw + pad) + pad, rows * (th + lab + pad) + pad + 50), 'white')
     d = ImageDraw.Draw(img)
     f_lab = ImageFont.truetype(FONT, 26)
     f_num = ImageFont.truetype(FONT, 22)
-    d.text((pad, 12), 'Keychains 417 - top view of the actual print geometry', font=f_num, fill='black')
-    base_poly, hole = base_shape()
+    d.text((pad, 12), 'Keychains 417 - top view of the actual print geometry (darker rim = rounded edge)', font=f_num, fill='black')
 
-    def pts(coords, ox, oy):
-        return [(ox + x * s, oy + (H - y) * s) for x, y in coords]
+    def fill(geom, ox, oy, colour, hole_colour=None):
+        for p in polys(geom):
+            if colour:
+                d.polygon([(ox + x * s, oy + (ch - y) * s) for x, y in p.exterior.coords], fill=colour)
+        for p in polys(geom) if hole_colour else []:
+            for r in p.interiors:
+                d.polygon([(ox + x * s, oy + (ch - y) * s) for x, y in r.coords], fill=hole_colour)
 
-    for i, (stem, name, role, _, (cb, ct), text) in enumerate(models):
+    for i, m in enumerate(models):
         ox = pad + (i % cols) * (tw + pad)
         oy = pad + 50 + (i // cols) * (th + lab + pad)
-        d.polygon(pts(base_poly.exterior.coords, ox, oy), fill=cb)
-        d.polygon(pts(hole.exterior.coords, ox, oy), fill='white')
-        for p in (text.geoms if isinstance(text, MultiPolygon) else [text]):
-            d.polygon(pts(p.exterior.coords, ox, oy), fill=ct)
-            for r in p.interiors:
-                d.polygon(pts(r.coords, ox, oy), fill=cb)
-        d.text((ox, oy + th + 8), f'#{int(stem[:2])}', font=f_num, fill='gray')
-        d.text((ox + tw, oy + th + 8), f'{name}  |  {role}', font=f_lab, fill='black', anchor='ra', direction='rtl')
+        cb, ct = m['colours']
+        fill(affinity.translate(m['base'], 0.5, -0.5), ox, oy, (215, 215, 215), 'white')  # drop shadow
+        fill(m['base'], ox, oy, shade(cb, 0.78), 'white')
+        fill(m['base'].buffer(-BASE_STEPS[-1][1]), ox, oy, shade(cb, 1.0), shade(cb, 0.78))
+        fill(m['base'], ox, oy, None, 'white')  # true keyring hole
+        fill(m['text'], ox, oy, shade(ct, 0.82))
+        fill(m['text'].buffer(-TEXT_STEPS[-1][1]), ox, oy, shade(ct, 1.0), shade(ct, 0.82))
+        fill(m['text'], ox, oy, None, cb)  # letter counters show the base
+        d.text((ox, oy + th + 8), f'#{m["n"]}', font=f_num, fill='gray')
+        d.text((ox + tw, oy + th + 8), f'{m["name"]}  |  {m["role"]}', font=f_lab, fill='black', anchor='ra', direction='rtl')
     img.save(path)
 
 
@@ -402,40 +446,40 @@ def main():
     only = int(sys.argv[sys.argv.index('--only') + 1]) if '--only' in sys.argv else None
     for sub in ('STL', '3MF'):
         os.makedirs(os.path.join(OUT, sub), exist_ok=True)
-    bV, bF = base_mesh()
-    print('base:')
-    validate(bV, bF, 'base')
-    centre = np.array([W / 2, H / 2, 0])
     models = []
     for n, (stem, name, role, l3, cols) in enumerate(KEYCHAINS, 1):
         if only and n != only:
             continue
-        text, ems = layout_text([name, role, l3])
-        tV, tF = text_mesh(text)
-        print(f'{stem}: em name/role/417 = {ems[0]:.2f}/{ems[1]:.2f}/{ems[2]:.2f} mm')
+        base, text, hole, ems, bold = design([name, role, l3])
+        bV, bF = stepped_solid(base, 0.0, BASE_T, BASE_STEPS)
+        tV, tF = stepped_solid(text, BASE_T, TEXT_T, TEXT_STEPS)
+        x0, y0, x1, y1 = base.bounds
+        print(f'{stem}: {x1 - x0:.1f} x {y1 - y0:.1f} mm  em={ems[0]:.1f}/{ems[1]:.1f}/{ems[2]:.1f}  '
+              'bold+=' + '/'.join(f'{lo:.2f}-{hi:.2f}' for lo, hi in bold))
+        validate(bV, bF, 'base')
         validate(tV, tF, 'text')
-        x0, y0, x1, y1 = text.bounds
-        assert TEXT_X0 - GROW - 1e-6 <= x0 and x1 <= TEXT_X1 + GROW + 1e-6 and y0 >= TEXT_Y0 - GROW - 1e-6 and y1 <= TEXT_Y1 + GROW + 1e-6, text.bounds
         write_stl(os.path.join(OUT, 'STL', f'{stem}_base.stl'), bV, bF)
         write_stl(os.path.join(OUT, 'STL', f'{stem}_text.stl'), tV, tF)
+        centre = np.array([(x0 + x1) / 2, (y0 + y1) / 2, 0])
         parts = [(f'base {cols[0]}', bV - centre, bF, 1), (f'text {cols[1]}', tV - centre, tF, 2)]
         write_3mf(os.path.join(OUT, '3MF', f'{stem}.3mf'), [(f'{n:02d} {name}', parts, (128, 128))], name)
-        models.append((stem, name, role, l3, cols, text, n, parts))
+        models.append(dict(n=n, stem=stem, name=name, role=role, colours=cols, base=base, text=text, parts=parts))
     if only:
+        preview(models, os.path.join(OUT, f'preview_{only:02d}.png'))
         return
-    pink = [m for m in models if m[4] == PINK]
-    blue = [m for m in models if m[4] == BLUE]
+    ch = max(m['base'].bounds[3] for m in models)
+    pink = [m for m in models if m['colours'] == PINK]
+    blue = [m for m in models if m['colours'] == BLUE]
     for fname, group, cols_n in (('PLATE_1_Pink_x10.3mf', pink, 2), ('PLATE_2_Blue_x2.3mf', blue, 1)):
-        objs = [(f'{m[6]:02d} {m[1]}', m[7], pos) for m, pos in zip(group, grid(len(group), cols_n))]
+        objs = [(f'{m["n"]:02d} {m["name"]}', m['parts'], pos) for m, pos in zip(group, grid(len(group), cols_n, MAX_W, ch))]
         write_3mf(os.path.join(OUT, fname), objs, fname[:-4])
     # all 12 on one plate: pink = filaments 1/2, blue = filaments 3/4
     objs = []
-    for m, pos in zip(models, grid(len(models), 3)):
-        off = 0 if m[4] == PINK else 2
-        parts = [(p[0], p[1], p[2], p[3] + off) for p in m[7]]
-        objs.append((f'{m[6]:02d} {m[1]}', parts, pos))
+    for m, pos in zip(models, grid(len(models), 3, MAX_W, ch, gap=5.0)):
+        off = 0 if m['colours'] == PINK else 2
+        objs.append((f'{m["n"]:02d} {m["name"]}', [(p[0], p[1], p[2], p[3] + off) for p in m['parts']], pos))
     write_3mf(os.path.join(OUT, 'ALL_12_one_plate_4_colours.3mf'), objs, 'Keychains 417')
-    preview([m[:6] for m in models], os.path.join(OUT, 'preview_all_12.png'))
+    preview(models, os.path.join(OUT, 'preview_all_12.png'))
     print('done ->', OUT)
 
 
