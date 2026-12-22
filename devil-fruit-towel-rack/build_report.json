@@ -1,0 +1,316 @@
+{
+ "parts": {
+  "backplate_left": {
+   "triangles": 2482,
+   "non_manifold_edges": 0,
+   "boundary_edges": 0,
+   "non_manifold_verts": 0,
+   "bad_winding": 0,
+   "volume_cm3": 144.41,
+   "shells": 1,
+   "self_intersections": 0,
+   "size_mm": [
+    213.5,
+    60.0,
+    16.0
+   ],
+   "fits_bed": true,
+   "min_z": 0.0,
+   "overhang_gt55deg_mm2": 508.4,
+   "watertight": true,
+   "color": "#161618"
+  },
+  "backplate_right": {
+   "triangles": 3286,
+   "non_manifold_edges": 0,
+   "boundary_edges": 0,
+   "non_manifold_verts": 0,
+   "bad_winding": 0,
+   "volume_cm3": 139.91,
+   "shells": 1,
+   "self_intersections": 0,
+   "size_mm": [
+    200.0,
+    60.0,
+    16.0
+   ],
+   "fits_bed": true,
+   "min_z": 0.0,
+   "overhang_gt55deg_mm2": 673.1,
+   "watertight": true,
+   "color": "#161618"
+  },
+  "fruit_1_purple": {
+   "triangles": 171122,
+   "non_manifold_edges": 0,
+   "boundary_edges": 0,
+   "non_manifold_verts": 0,
+   "bad_winding": 0,
+   "volume_cm3": 103.34,
+   "shells": 1,
+   "self_intersections": 0,
+   "size_mm": [
+    65.13,
+    60.1,
+    46.82
+   ],
+   "fits_bed": true,
+   "min_z": -0.0005,
+   "overhang_gt55deg_mm2": 790.5,
+   "visible_skin_overhang_gt55deg_mm2": 0.3,
+   "watertight": true,
+   "color": "#6B4FC0"
+  },
+  "hook_1_purple": {
+   "triangles": 1160,
+   "non_manifold_edges": 0,
+   "boundary_edges": 0,
+   "non_manifold_verts": 0,
+   "bad_winding": 0,
+   "volume_cm3": 19.76,
+   "shells": 1,
+   "self_intersections": 0,
+   "size_mm": [
+    51.0,
+    91.02,
+    12.0
+   ],
+   "fits_bed": true,
+   "min_z": 0.0,
+   "overhang_gt55deg_mm2": 73.4,
+   "watertight": true,
+   "color": "#6B4FC0"
+  },
+  "stem_1_purple": {
+   "triangles": 24028,
+   "non_manifold_edges": 0,
+   "boundary_edges": 0,
+   "non_manifold_verts": 0,
+   "bad_winding": 0,
+   "volume_cm3": 1.26,
+   "shells": 1,
+   "self_intersections": 0,
+   "size_mm": [
+    41.03,
+    25.74,
+    4.82
+   ],
+   "fits_bed": true,
+   "min_z": -0.0002,
+   "overhang_gt55deg_mm2": 0.1,
+   "watertight": true,
+   "color": "#4E9A4B"
+  },
+  "fruit_2_orange": {
+   "triangles": 170822,
+   "non_manifold_edges": 0,
+   "boundary_edges": 0,
+   "non_manifold_verts": 0,
+   "bad_winding": 0,
+   "volume_cm3": 89.77,
+   "shells": 1,
+   "self_intersections": 0,
+   "size_mm": [
+    65.76,
+    60.26,
+    46.93
+   ],
+   "fits_bed": true,
+   "min_z": -0.0008,
+   "overhang_gt55deg_mm2": 811.1,
+   "visible_skin_overhang_gt55deg_mm2": 31.7,
+   "watertight": true,
+   "color": "#FF7A12"
+  },
+  "hook_2_orange": {
+   "triangles": 1160,
+   "non_manifold_edges": 0,
+   "boundary_edges": 0,
+   "non_manifold_verts": 0,
+   "bad_winding": 0,
+   "volume_cm3": 19.76,
+   "shells": 1,
+   "self_intersections": 0,
+   "size_mm": [
+    51.0,
+    91.02,
+    12.0
+   ],
+   "fits_bed": true,
+   "min_z": 0.0,
+   "overhang_gt55deg_mm2": 73.4,
+   "watertight": true,
+   "color": "#FF7A12"
+  },
+  "stem_2_orange": {
+   "triangles": 24020,
+   "non_manifold_edges": 0,
+   "boundary_edges": 0,
+   "non_manifold_verts": 0,
+   "bad_winding": 0,
+   "volume_cm3": 1.42,
+   "shells": 1,
+   "self_intersections": 0,
+   "size_mm": [
+    43.71,
+    34.39,
+    4.82
+   ],
+   "fits_bed": true,
+   "min_z": -0.0003,
+   "overhang_gt55deg_mm2": 0.1,
+   "watertight": true,
+   "color": "#178F86"
+  },
+  "fruit_3_red": {
+   "triangles": 170550,
+   "non_manifold_edges": 0,
+   "boundary_edges": 0,
+   "non_manifold_verts": 0,
+   "bad_winding": 0,
+   "volume_cm3": 72.29,
+   "shells": 1,
+   "self_intersections": 0,
+   "size_mm": [
+    64.91,
+    58.76,
+    36.65
+   ],
+   "fits_bed": true,
+   "min_z": -0.0003,
+   "overhang_gt55deg_mm2": 796.1,
+   "visible_skin_overhang_gt55deg_mm2": 0.7,
+   "watertight": true,
+   "color": "#C81E26"
+  },
+  "hook_3_red": {
+   "triangles": 1160,
+   "non_manifold_edges": 0,
+   "boundary_edges": 0,
+   "non_manifold_verts": 0,
+   "bad_winding": 0,
+   "volume_cm3": 19.76,
+   "shells": 1,
+   "self_intersections": 0,
+   "size_mm": [
+    51.0,
+    91.02,
+    12.0
+   ],
+   "fits_bed": true,
+   "min_z": 0.0,
+   "overhang_gt55deg_mm2": 73.4,
+   "watertight": true,
+   "color": "#C81E26"
+  },
+  "stem_3_red": {
+   "triangles": 24020,
+   "non_manifold_edges": 0,
+   "boundary_edges": 0,
+   "non_manifold_verts": 0,
+   "bad_winding": 0,
+   "volume_cm3": 1.49,
+   "shells": 1,
+   "self_intersections": 0,
+   "size_mm": [
+    41.03,
+    34.74,
+    4.96
+   ],
+   "fits_bed": true,
+   "min_z": -0.0002,
+   "overhang_gt55deg_mm2": 0.1,
+   "watertight": true,
+   "color": "#4E9A4B"
+  },
+  "fruit_4_darkpurple": {
+   "triangles": 170774,
+   "non_manifold_edges": 0,
+   "boundary_edges": 0,
+   "non_manifold_verts": 0,
+   "bad_winding": 0,
+   "volume_cm3": 88.5,
+   "shells": 1,
+   "self_intersections": 0,
+   "size_mm": [
+    65.27,
+    59.45,
+    46.15
+   ],
+   "fits_bed": true,
+   "min_z": -0.0006,
+   "overhang_gt55deg_mm2": 801.6,
+   "visible_skin_overhang_gt55deg_mm2": 28.5,
+   "watertight": true,
+   "color": "#2E1F3D"
+  },
+  "hook_4_darkpurple": {
+   "triangles": 1160,
+   "non_manifold_edges": 0,
+   "boundary_edges": 0,
+   "non_manifold_verts": 0,
+   "bad_winding": 0,
+   "volume_cm3": 19.76,
+   "shells": 1,
+   "self_intersections": 0,
+   "size_mm": [
+    51.0,
+    91.02,
+    12.0
+   ],
+   "fits_bed": true,
+   "min_z": 0.0,
+   "overhang_gt55deg_mm2": 73.4,
+   "watertight": true,
+   "color": "#2E1F3D"
+  },
+  "stem_4_darkpurple": {
+   "triangles": 24028,
+   "non_manifold_edges": 0,
+   "boundary_edges": 0,
+   "non_manifold_verts": 0,
+   "bad_winding": 0,
+   "volume_cm3": 1.26,
+   "shells": 1,
+   "self_intersections": 0,
+   "size_mm": [
+    41.03,
+    25.74,
+    4.82
+   ],
+   "fits_bed": true,
+   "min_z": -0.0002,
+   "overhang_gt55deg_mm2": 0.1,
+   "watertight": true,
+   "color": "#4E9A4B"
+  }
+ },
+ "interference_mm3": {
+  "backplate_left x backplate_right": 0.0,
+  "fruit_1_purple x hook_1_purple": 0.0,
+  "fruit_1_purple x stem_1_purple": 0.0,
+  "fruit_1_purple x backplate_left": 0.01,
+  "hook_1_purple x backplate_left": 0.0,
+  "fruit_2_orange x hook_2_orange": 0.0,
+  "fruit_2_orange x stem_2_orange": 0.0,
+  "fruit_2_orange x backplate_left": 0.0,
+  "hook_2_orange x backplate_left": 0.0,
+  "fruit_3_red x hook_3_red": 0.0,
+  "fruit_3_red x stem_3_red": 0.0,
+  "fruit_3_red x backplate_right": 0.0,
+  "hook_3_red x backplate_right": 0.0,
+  "fruit_4_darkpurple x hook_4_darkpurple": 0.0,
+  "fruit_4_darkpurple x stem_4_darkpurple": 0.0,
+  "fruit_4_darkpurple x backplate_right": 0.0,
+  "hook_4_darkpurple x backplate_right": 0.0
+ },
+ "all_watertight": true,
+ "all_fit_bed": true,
+ "part_count": 14,
+ "bed": [
+  256.0,
+  256.0,
+  256.0
+ ],
+ "blender": "4.0.2"
+}
