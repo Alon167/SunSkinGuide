@@ -9,18 +9,18 @@ Writes stl/<part>.stl (print orientation, lying on z=0), build_report.json and, 
 BED = (256.0, 256.0, 256.0)     # assumed printer volume (P1S class)
 
 # backplate: held by double-sided tape, no screws. Tall + thin on purpose: peel stress ~ load * lever / height^2
-PLATE_L, PLATE_H, PLATE_T = 400.0, 100.0, 8.0
+PLATE_L, PLATE_H, PLATE_T = 400.0, 150.0, 8.0
 PLATE_CHAMFER = 2.5             # front edge chamfer
 PLATE_CORNER = 8.0              # cut corners seen from the front
 HOOK_X = (-150.0, -50.0, 50.0, 150.0)
-FRUIT_Y = 16.0                  # fruit centre above the plate centre
+FRUIT_Y = 38.0                  # fruit centre above the plate centre
 
 # plate joint: two dovetail tabs on the wall side, hidden behind the front skin, no hardware
-TAB_L, TAB_W0, TAB_W1, TAB_Y = 14.0, 22.0, 30.0, 26.0   # length, root width, end width, +-centre height
+TAB_L, TAB_W0, TAB_W1, TAB_Y = 14.0, 26.0, 36.0, 45.0   # length, root width, end width, +-centre height
 TAB_T, TAB_CLEAR = 4.8, 0.2     # thickness; clearance per side
 
 # optional fallback: two hidden keyholes on the wall side (only if the tape cannot hold on your wall)
-KEY_X, KEY_Y, KEY_HEAD_D, KEY_NECK_D, KEY_LIP, KEY_DEPTH = 100.0, 34.0, 9.5, 4.8, 2.0, 5.2
+KEY_X, KEY_Y, KEY_HEAD_D, KEY_NECK_D, KEY_LIP, KEY_DEPTH = 100.0, 55.0, 9.5, 4.8, 2.0, 5.2
 
 # fruit <-> plate: tapered sliding dovetail. The fruit drops on from above; the load wedges it tighter.
 DT_TOP, DT_BOT = 9.0, -20.0     # rail ends, relative to the fruit centre
@@ -28,6 +28,8 @@ DT_NECK0, DT_NECK1 = 14.0, 16.4 # neck width at the top / bottom end
 DT_WING = 4.0                   # overhang per side (45 deg, prints without supports)
 DT_FOOT, DT_H = 1.0, 6.0        # straight foot, total rail height
 DT_CLEAR = 0.15                 # per side
+CLICK_X, CLICK_Y, CLICK_H, CLICK_L = 14.5, 1.0, 0.6, 5.0   # two bumps on the plate that snap into the fruit's back
+CLICK_W = 4.0
 
 # fruit
 FRUIT_D = 65.0
@@ -45,7 +47,7 @@ ARM_W = 12.0                    # along X = printed height
 ARM_T = 12.0
 ARM_Z0 = 6.3                    # back of the arm, zf
 HEAD_Y0, HEAD_Y1, HEAD_OUT = 0.5, 8.0, 5.0   # head bottom/top and how far it sticks out
-THROAT = 20.0
+THROAT = 18.0
 HOOK_CY = -56.0                 # centre of the J bend
 TIP_T, TIP_UP = 12.0, 9.0
 HOOK_CHAMFER = 1.5
@@ -399,6 +401,7 @@ def make_plate(side):
     for x in HOOK_X:
         if x * side < 0: continue
         boolean(o, rail(x, FRUIT_Y, PLATE_T, -1.0), "UNION")
+        for s in (-1, 1): boolean(o, click(x + s * CLICK_X, FRUIT_Y + CLICK_Y, PLATE_T, 0.0), "UNION")
     x, r, R = side * KEY_X, KEY_NECK_D / 2, KEY_HEAD_D / 2
     boolean(o, cyl(x, KEY_Y - 9, -1, KEY_DEPTH, KEY_HEAD_D))                       # screw head goes in here ...
     boolean(o, box(x - r, x + r, KEY_Y - 9, KEY_Y, -1, KEY_LIP + 0.5))             # ... and the plate drops onto the screw
@@ -411,6 +414,12 @@ def rail(x, y, z, below, grow=0.0):
     def lay(zz, w): return (z + zz, [(x - n1 - w, y + y0), (x + n1 + w, y + y0), (x + n0 + w, y + y1), (x - n0 - w, y + y1)])
     n0, n1 = DT_NECK0 / 2, DT_NECK1 / 2; f, e = DT_FOOT, DT_FOOT + DT_WING
     return prism([lay(below, 0), lay(f, 0), lay(e, DT_WING), lay(DT_H, DT_WING)])
+
+def click(x, y, z, g):
+    """low ramped bump (g = 0) or its dimple cutter (g > 0)"""
+    a, b, h = CLICK_W / 2 + g, CLICK_L / 2 + g, CLICK_H + g; r = 1.8
+    q = lambda i: [(x - a, y - b + i), (x + a, y - b + i), (x + a, y + b - i), (x - a, y + b - i)]
+    return prism([(z - 1, q(0)), (z, q(0)), (z + h, q(r))])
 
 def rail_slot():
     """female side: clearance all round, open at the bottom, 45 deg roof so it prints without supports"""
@@ -425,6 +434,7 @@ def make_fruit(spec):
     v, t = fruit_mesh(spec); o = new_obj("fruit", v, t); decimate(o, FRUIT_TRIS); o["skin_overhang"] = overhang(o)
     p = PRESS / 2; w = ARM_W / 2 + p; z1 = ARM_Z0 + ARM_T + p
     boolean(o, rail_slot())
+    for s in (-1, 1): boolean(o, click(s * CLICK_X, CLICK_Y, 0.0, 0.2))
     boolean(o, box(-16, 16, MOUTH_Y - 9, DT_BOT, -1, DT_H + 0.25))                  # wide lead-in below the rail, no thin lips
     boolean(o, box(-w, w, MOUTH_Y - 9, HEAD_Y1 + 0.3, -1, z1))                      # arm, inserted from behind
     boolean(o, box(-w, w, HEAD_Y0, HEAD_Y1 + 0.3, -1, z1 + HEAD_OUT))               # T-head pocket; its floor carries the load
@@ -476,11 +486,15 @@ def overhang(o, deg=55):
 
 def finish(o):
     """triangulate, merge coincident vertices, drop sliver faces, consistent normals"""
-    bm = bmesh.new(); bm.from_mesh(o.data)
-    bmesh.ops.triangulate(bm, faces=bm.faces)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
-    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-4)
-    bmesh.ops.triangulate(bm, faces=bm.faces)
+    for dist in (1e-4, 1e-5, 1e-6, 0):       # gentler clean-up until the mesh stays closed
+        bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.triangulate(bm, faces=bm.faces)
+        if dist:
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=dist); bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=dist)
+        bmesh.ops.triangulate(bm, faces=bm.faces)
+        hole = [e for e in bm.edges if e.is_boundary]
+        if hole: bmesh.ops.holes_fill(bm, edges=hole, sides=0); bmesh.ops.triangulate(bm, faces=bm.faces)
+        if all(e.is_manifold for e in bm.edges) and all(v.is_manifold for v in bm.verts): break
+        if dist: bm.free()
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     for _ in range(25):                      # relax the few folded triangles left by decimation
         bm.faces.ensure_lookup_table(); tr = BVHTree.FromBMesh(bm, epsilon=0.0); vs = set()
@@ -521,6 +535,11 @@ def write_stl(o, path):
     rec["n"] = n / np.maximum(l, 1e-12); rec["v"] = p
     with open(path, "wb") as f: f.write(b"devil-fruit-towel-rack".ljust(80, b" ")); f.write(struct.pack("<I", len(t))); f.write(rec.tobytes())
 
+def read_stl(name):
+    b = open(os.path.join(OUT, "stl", name + ".stl"), "rb").read(); k = struct.unpack("<I", b[80:84])[0]
+    p = np.frombuffer(b, offset=84, count=k, dtype=[("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")])["v"].reshape(-1, 3)
+    v, t = np.unique(p, axis=0, return_inverse=True); return new_obj(name, v, t.reshape(-1, 3))
+
 def main():
     t0 = time.time()
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
@@ -535,7 +554,15 @@ def main():
     rep, objs = {}, {}
     for name, fn, M, col in jobs:
         if ONLY and not any(k in name for k in ONLY.split(",")): continue
-        o = fn(); o.name = name; finish(o); rep[name] = check(o); write_stl(o, os.path.join(OUT, "stl", name + ".stl"))
+        side = os.path.join(OUT, "stl", ".%s.json" % name)
+        if "--reuse" in argv:                # re-check / render existing STL files without rebuilding them
+            o = read_stl(name)
+            if os.path.exists(side): o["skin_overhang"] = json.load(open(side))["skin_overhang"]
+        else:
+            o = fn(); finish(o)
+            if "skin_overhang" in o: json.dump(dict(skin_overhang=o["skin_overhang"]), open(side, "w"))
+        o.name = name; rep[name] = check(o)
+        if "--reuse" not in argv: write_stl(o, os.path.join(OUT, "stl", name + ".stl"))
         rep[name]["color"] = col; o["col"] = col; o.matrix_world = M; objs[name] = o
         print(f"[{time.time() - t0:6.1f}s] {name}: {rep[name]}", flush=True)
     if not ONLY:
@@ -546,12 +573,16 @@ def main():
             n = s["name"]; pairs += [("fruit_" + n, "hook_" + n), ("fruit_" + n, "stem_" + n), ("fruit_" + n, "backplate_left" if x < 0 else "backplate_right"),
                                      ("hook_" + n, "backplate_left" if x < 0 else "backplate_right")]
         for a, b in pairs:
-            A = objs[a].copy(); A.data = objs[a].data.copy(); bpy.context.scene.collection.objects.link(A)
-            A.data.transform(A.matrix_world); A.matrix_world = Matrix()
-            B = objs[b].copy(); B.data = objs[b].data.copy(); bpy.context.scene.collection.objects.link(B)
-            B.data.transform(B.matrix_world); B.matrix_world = Matrix(); bpy.context.view_layer.update()
-            boolean(A, B, "INTERSECT"); bm = bmesh.new(); bm.from_mesh(A.data)
-            inter[a + " x " + b] = round(abs(bm.calc_volume()), 2); bm.free(); bpy.data.objects.remove(A)
+            for nudge in (0, 2e-4, -3e-4):       # Blender's exact solver can glitch on coplanar faces: retry nudged
+                A = objs[a].copy(); A.data = objs[a].data.copy(); bpy.context.scene.collection.objects.link(A)
+                A.data.transform(Matrix.Translation((nudge, 0, 0)) @ A.matrix_world); A.matrix_world = Matrix()
+                B = objs[b].copy(); B.data = objs[b].data.copy(); bpy.context.scene.collection.objects.link(B)
+                B.data.transform(B.matrix_world); B.matrix_world = Matrix(); bpy.context.view_layer.update()
+                if nudge: A, B = B, A
+                boolean(A, B, "INTERSECT"); bm = bmesh.new(); bm.from_mesh(A.data)
+                vol = round(abs(bm.calc_volume()), 2); bm.free(); bpy.data.objects.remove(A)
+                inter[a + " x " + b] = vol
+                if vol < 1000: break
         rep = dict(parts=rep, interference_mm3=inter, all_watertight=all(r["watertight"] for r in rep.values()),
                    all_fit_bed=all(r["fits_bed"] for r in rep.values()), part_count=len(rep), bed=BED, blender=bpy.app.version_string)
         json.dump(rep, open(os.path.join(OUT, "build_report.json"), "w"), indent=1)

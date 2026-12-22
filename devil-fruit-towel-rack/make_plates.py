@@ -32,11 +32,11 @@ COLORS = [BLACK] + [c for _, c in F] + [GREEN, TEAL]
 CORE = [-17, 17, -28.4, 13, 0, 28]                    # 40 % gyroid block inside each fruit: rail slot + hook pocket
 # plate = (file name, colour index, [(part, x, y, params, [(helper box, subtype, params)])])   x,y = position of the STL origin on the bed
 PLATE = dict(LOAD, enable_support="0", brim_type="no_brim")
-P = [("1_backplate_black", 1, [("backplate_left", 221, 184, PLATE, []), ("backplate_right", 28, 78, PLATE, [])])]
+P = [("1_backplate_left_black", 1, [("backplate_left", 221, 128, PLATE, [])]), ("2_backplate_right_black", 1, [("backplate_right", 28, 128, PLATE, [])])]
 for i, (n, _) in enumerate(F):
-    P.append((f"{i + 2}_fruit_hook_{n}", i + 2, [("fruit_" + n, 90, 130, FRUIT, [(CORE, "modifier_part", LOAD)]), ("hook_" + n, 145, 160, HOOK, [])]))
-P.append(("6_stems_green", 6, [("stem_1_purple", 80, 140, STEM, []), ("stem_3_red", 130, 140, STEM, []), ("stem_4_darkpurple", 180, 140, STEM, [])]))
-P.append(("7_stem_teal", 7, [("stem_2_orange", 128, 128, STEM, [])]))
+    P.append((f"{i + 3}_fruit_hook_{n}", i + 2, [("fruit_" + n, 90, 130, FRUIT, [(CORE, "modifier_part", LOAD)]), ("hook_" + n, 145, 160, HOOK, [])]))
+P.append(("7_stems_green", 6, [("stem_1_purple", 80, 140, STEM, []), ("stem_3_red", 130, 140, STEM, []), ("stem_4_darkpurple", 180, 140, STEM, [])]))
+P.append(("8_stem_teal", 7, [("stem_2_orange", 128, 128, STEM, [])]))
 
 # ---- helpers ----------------------------------------------------------------
 def box_stl(path, b):
