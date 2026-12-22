@@ -1,52 +1,52 @@
 {
  "parts": {
   "backplate_left": {
-   "triangles": 2482,
+   "triangles": 464,
    "non_manifold_edges": 0,
    "boundary_edges": 0,
    "non_manifold_verts": 0,
    "bad_winding": 0,
-   "volume_cm3": 144.41,
+   "volume_cm3": 167.57,
    "shells": 1,
    "self_intersections": 0,
    "size_mm": [
-    213.5,
-    60.0,
-    16.0
+    214.0,
+    100.0,
+    14.0
    ],
    "fits_bed": true,
    "min_z": 0.0,
-   "overhang_gt55deg_mm2": 508.4,
+   "overhang_gt55deg_mm2": 120.9,
    "watertight": true,
    "color": "#161618"
   },
   "backplate_right": {
-   "triangles": 3286,
+   "triangles": 454,
    "non_manifold_edges": 0,
    "boundary_edges": 0,
    "non_manifold_verts": 0,
    "bad_winding": 0,
-   "volume_cm3": 139.91,
+   "volume_cm3": 160.21,
    "shells": 1,
    "self_intersections": 0,
    "size_mm": [
     200.0,
-    60.0,
-    16.0
+    100.0,
+    14.0
    ],
    "fits_bed": true,
    "min_z": 0.0,
-   "overhang_gt55deg_mm2": 673.1,
+   "overhang_gt55deg_mm2": 878.4,
    "watertight": true,
    "color": "#161618"
   },
   "fruit_1_purple": {
-   "triangles": 171122,
+   "triangles": 168326,
    "non_manifold_edges": 0,
    "boundary_edges": 0,
    "non_manifold_verts": 0,
    "bad_winding": 0,
-   "volume_cm3": 103.34,
+   "volume_cm3": 98.16,
    "shells": 1,
    "self_intersections": 0,
    "size_mm": [
@@ -56,28 +56,28 @@
    ],
    "fits_bed": true,
    "min_z": -0.0005,
-   "overhang_gt55deg_mm2": 790.5,
+   "overhang_gt55deg_mm2": 570.2,
    "visible_skin_overhang_gt55deg_mm2": 0.3,
    "watertight": true,
    "color": "#6B4FC0"
   },
   "hook_1_purple": {
-   "triangles": 1160,
+   "triangles": 836,
    "non_manifold_edges": 0,
    "boundary_edges": 0,
    "non_manifold_verts": 0,
    "bad_winding": 0,
-   "volume_cm3": 19.76,
+   "volume_cm3": 17.34,
    "shells": 1,
    "self_intersections": 0,
    "size_mm": [
-    51.0,
-    91.02,
+    44.0,
+    85.98,
     12.0
    ],
    "fits_bed": true,
    "min_z": 0.0,
-   "overhang_gt55deg_mm2": 73.4,
+   "overhang_gt55deg_mm2": 18.4,
    "watertight": true,
    "color": "#6B4FC0"
   },
@@ -102,12 +102,12 @@
    "color": "#4E9A4B"
   },
   "fruit_2_orange": {
-   "triangles": 170822,
+   "triangles": 166342,
    "non_manifold_edges": 0,
    "boundary_edges": 0,
    "non_manifold_verts": 0,
    "bad_winding": 0,
-   "volume_cm3": 89.77,
+   "volume_cm3": 85.22,
    "shells": 1,
    "self_intersections": 0,
    "size_mm": [
@@ -117,33 +117,33 @@
    ],
    "fits_bed": true,
    "min_z": -0.0008,
-   "overhang_gt55deg_mm2": 811.1,
+   "overhang_gt55deg_mm2": 575.3,
    "visible_skin_overhang_gt55deg_mm2": 31.7,
    "watertight": true,
    "color": "#FF7A12"
   },
   "hook_2_orange": {
-   "triangles": 1160,
+   "triangles": 836,
    "non_manifold_edges": 0,
    "boundary_edges": 0,
    "non_manifold_verts": 0,
    "bad_winding": 0,
-   "volume_cm3": 19.76,
+   "volume_cm3": 17.34,
    "shells": 1,
    "self_intersections": 0,
    "size_mm": [
-    51.0,
-    91.02,
+    44.0,
+    85.98,
     12.0
    ],
    "fits_bed": true,
    "min_z": 0.0,
-   "overhang_gt55deg_mm2": 73.4,
+   "overhang_gt55deg_mm2": 18.4,
    "watertight": true,
    "color": "#FF7A12"
   },
   "stem_2_orange": {
-   "triangles": 24020,
+   "triangles": 24028,
    "non_manifold_edges": 0,
    "boundary_edges": 0,
    "non_manifold_verts": 0,
@@ -163,12 +163,12 @@
    "color": "#178F86"
   },
   "fruit_3_red": {
-   "triangles": 170550,
+   "triangles": 166174,
    "non_manifold_edges": 0,
    "boundary_edges": 0,
    "non_manifold_verts": 0,
    "bad_winding": 0,
-   "volume_cm3": 72.29,
+   "volume_cm3": 67.73,
    "shells": 1,
    "self_intersections": 0,
    "size_mm": [
@@ -178,28 +178,28 @@
    ],
    "fits_bed": true,
    "min_z": -0.0003,
-   "overhang_gt55deg_mm2": 796.1,
+   "overhang_gt55deg_mm2": 527.4,
    "visible_skin_overhang_gt55deg_mm2": 0.7,
    "watertight": true,
    "color": "#C81E26"
   },
   "hook_3_red": {
-   "triangles": 1160,
+   "triangles": 836,
    "non_manifold_edges": 0,
    "boundary_edges": 0,
    "non_manifold_verts": 0,
    "bad_winding": 0,
-   "volume_cm3": 19.76,
+   "volume_cm3": 17.34,
    "shells": 1,
    "self_intersections": 0,
    "size_mm": [
-    51.0,
-    91.02,
+    44.0,
+    85.98,
     12.0
    ],
    "fits_bed": true,
    "min_z": 0.0,
-   "overhang_gt55deg_mm2": 73.4,
+   "overhang_gt55deg_mm2": 18.4,
    "watertight": true,
    "color": "#C81E26"
   },
@@ -224,12 +224,12 @@
    "color": "#4E9A4B"
   },
   "fruit_4_darkpurple": {
-   "triangles": 170774,
+   "triangles": 166576,
    "non_manifold_edges": 0,
    "boundary_edges": 0,
    "non_manifold_verts": 0,
    "bad_winding": 0,
-   "volume_cm3": 88.5,
+   "volume_cm3": 83.81,
    "shells": 1,
    "self_intersections": 0,
    "size_mm": [
@@ -239,28 +239,28 @@
    ],
    "fits_bed": true,
    "min_z": -0.0006,
-   "overhang_gt55deg_mm2": 801.6,
+   "overhang_gt55deg_mm2": 571.7,
    "visible_skin_overhang_gt55deg_mm2": 28.5,
    "watertight": true,
    "color": "#2E1F3D"
   },
   "hook_4_darkpurple": {
-   "triangles": 1160,
+   "triangles": 836,
    "non_manifold_edges": 0,
    "boundary_edges": 0,
    "non_manifold_verts": 0,
    "bad_winding": 0,
-   "volume_cm3": 19.76,
+   "volume_cm3": 17.34,
    "shells": 1,
    "self_intersections": 0,
    "size_mm": [
-    51.0,
-    91.02,
+    44.0,
+    85.98,
     12.0
    ],
    "fits_bed": true,
    "min_z": 0.0,
-   "overhang_gt55deg_mm2": 73.4,
+   "overhang_gt55deg_mm2": 18.4,
    "watertight": true,
    "color": "#2E1F3D"
   },
@@ -289,7 +289,7 @@
   "backplate_left x backplate_right": 0.0,
   "fruit_1_purple x hook_1_purple": 0.0,
   "fruit_1_purple x stem_1_purple": 0.0,
-  "fruit_1_purple x backplate_left": 0.01,
+  "fruit_1_purple x backplate_left": 0.0,
   "hook_1_purple x backplate_left": 0.0,
   "fruit_2_orange x hook_2_orange": 0.0,
   "fruit_2_orange x stem_2_orange": 0.0,
@@ -301,7 +301,7 @@
   "hook_3_red x backplate_right": 0.0,
   "fruit_4_darkpurple x hook_4_darkpurple": 0.0,
   "fruit_4_darkpurple x stem_4_darkpurple": 0.0,
-  "fruit_4_darkpurple x backplate_right": 0.0,
+  "fruit_4_darkpurple x backplate_right": 0.01,
   "hook_4_darkpurple x backplate_right": 0.0
  },
  "all_watertight": true,

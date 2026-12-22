@@ -8,30 +8,26 @@ Writes stl/<part>.stl (print orientation, lying on z=0), build_report.json and, 
 # ============================== PARAMETERS (mm) ==============================
 BED = (256.0, 256.0, 256.0)     # assumed printer volume (P1S class)
 
-# backplate
-PLATE_L, PLATE_H, PLATE_T = 400.0, 60.0, 12.0
-PLATE_CHAMFER = 3.0             # front edge chamfer
-PLATE_CORNER = 6.0              # cut corners seen from the front
+# backplate: held by double-sided tape, no screws. Tall + thin on purpose: peel stress ~ load * lever / height^2
+PLATE_L, PLATE_H, PLATE_T = 400.0, 100.0, 8.0
+PLATE_CHAMFER = 2.5             # front edge chamfer
+PLATE_CORNER = 8.0              # cut corners seen from the front
 HOOK_X = (-150.0, -50.0, 50.0, 150.0)
-WALL_SCREW_X, WALL_SCREW_Y = 100.0, 21.0   # 4 holes at (+-X, +-Y)
-WALL_SCREW_D, WALL_CSK_D = 4.5, 9.0        # M4 screw, 90 deg countersink
+FRUIT_Y = 16.0                  # fruit centre above the plate centre
 
-# tongue-and-groove joint (two tabs, two M4 bolts)
-TONGUE_L, TONGUE_T = 14.0, 3.6
-TAB_W, TAB_Y = 20.0, 14.0       # each groove bay width / centre height
-JOINT_CLEAR = 0.2               # per side
-JOINT_Z0 = 4.2                  # groove floor height above the wall side
-JOINT_BOLT_D, JOINT_CSK_D = 4.4, 8.4
-NUT_AF, NUT_DEPTH = 7.3, 3.4    # M4 nut pocket on the wall side
+# plate joint: two dovetail tabs on the wall side, hidden behind the front skin, no hardware
+TAB_L, TAB_W0, TAB_W1, TAB_Y = 14.0, 22.0, 30.0, 26.0   # length, root width, end width, +-centre height
+TAB_T, TAB_CLEAR = 4.8, 0.2     # thickness; clearance per side
 
-# fruit <-> plate
-BOSS_W, BOSS_H = 18.0, 4.0      # square peg on the plate, stops rotation and takes the shear
-BOSS_CLEAR = 0.2                # per side
-MAIN_BOLT_D = 4.5
-HEAD_D, HEAD_DEPTH = 8.5, 5.0   # M4 socket head recess, wall side
-INSERT_D, INSERT_L = 5.6, 8.5   # M4 heat-set insert hole
-INSERT_ACCESS_D = 6.8           # the insert travels through the fruit's rear wall
-BOLT_TIP_Z = 30.0               # zf end of the bolt tip relief
+# optional fallback: two hidden keyholes on the wall side (only if the tape cannot hold on your wall)
+KEY_X, KEY_Y, KEY_HEAD_D, KEY_NECK_D, KEY_LIP, KEY_DEPTH = 100.0, 34.0, 9.5, 4.8, 2.0, 5.2
+
+# fruit <-> plate: tapered sliding dovetail. The fruit drops on from above; the load wedges it tighter.
+DT_TOP, DT_BOT = 9.0, -20.0     # rail ends, relative to the fruit centre
+DT_NECK0, DT_NECK1 = 14.0, 16.4 # neck width at the top / bottom end
+DT_WING = 4.0                   # overhang per side (45 deg, prints without supports)
+DT_FOOT, DT_H = 1.0, 6.0        # straight foot, total rail height
+DT_CLEAR = 0.15                 # per side
 
 # fruit
 FRUIT_D = 65.0
@@ -44,14 +40,14 @@ FRUIT_TRIS = 170000
 # press fits
 PRESS = 0.2                     # total clearance (0.1 per side)
 
-# hook
+# hook: T-head drops into the fruit from behind and is locked in by the plate rail
 ARM_W = 12.0                    # along X = printed height
-ARM_T = 14.0                    # arm depth
-TANG_T, TANG_TOP = 12.0, 7.5    # tang depth, tang end above the bolt axis
-TANG_ZC = 14.0                  # tang/arm centre, zf
-THROAT = 25.0
-HOOK_CY = -58.0                 # centre of the J bend
-TIP_T, TIP_UP = 12.0, 10.0
+ARM_T = 12.0
+ARM_Z0 = 6.3                    # back of the arm, zf
+HEAD_Y0, HEAD_Y1, HEAD_OUT = 0.5, 8.0, 5.0   # head bottom/top and how far it sticks out
+THROAT = 20.0
+HOOK_CY = -56.0                 # centre of the J bend
+TIP_T, TIP_UP = 12.0, 9.0
 HOOK_CHAMFER = 1.5
 GLUE_W, GLUE_D = 2.0, 0.8
 
@@ -387,83 +383,78 @@ def prism(layers):
 
 # ------------------------------ parts ------------------------------
 def make_plate(side):
-    """side -1: left segment with the tongue, +1: right segment with the groove"""
+    """side -1: left segment with the tabs, +1: right segment with the hidden slots"""
     H, L, c = PLATE_H / 2, PLATE_L / 2, PLATE_CHAMFER
     def outline(i):
         k = PLATE_CORNER - i * 0.5858        # keeps the corner chamfer an even width
         o = [(0, -H + i), (L - i - k, -H + i), (L - i, -H + i + k), (L - i, H - i - k), (L - i - k, H - i), (0, H - i)]
         return o if side > 0 else [(-x, y) for x, y in o][::-1]
     o = prism([(0, outline(0)), (PLATE_T - c, outline(0)), (PLATE_T, outline(c))])
-    J = JOINT_CLEAR
     for s in (-1, 1):
-        y = s * TAB_Y
-        if side < 0:
-            tz0, tz1 = JOINT_Z0 + J, JOINT_Z0 + J + TONGUE_T; w = TAB_W / 2 - J; e = 0.8
-            tab = prism([(z, [(-5, y - w + i), (TONGUE_L - J - 0.3 - i, y - w + i), (TONGUE_L - J - 0.3 - i, y + w - i), (-5, y + w - i)])
-                         for z, i in ((tz0, e), (tz0 + e, 0), (tz1 - e, 0), (tz1, e))])
-            boolean(o, tab, "UNION")
-        else:
-            boolean(o, box(-1, TONGUE_L, y - TAB_W / 2, y + TAB_W / 2, JOINT_Z0, JOINT_Z0 + TONGUE_T + 2 * J))
-        xb = TONGUE_L / 2
-        if side < 0: boolean(o, cyl(xb, y, -1, PLATE_T + 1, JOINT_BOLT_D))
-        else:
-            r, R = JOINT_BOLT_D / 2, JOINT_CSK_D / 2
-            boolean(o, lathe(xb, y, [(-1, r), (PLATE_T - (R - r), r), (PLATE_T, R), (PLATE_T + 1, R)]))
-            boolean(o, cyl(xb, y, -1, NUT_DEPTH, NUT_AF / math.cos(math.pi / 6), 6, math.pi / 6))
+        y, g = s * TAB_Y, TAB_CLEAR if side > 0 else 0.0
+        a, b = TAB_W0 / 2 + g, TAB_W1 / 2 + g; k = (b - a) / TAB_L; x0, x1 = -2.0, TAB_L + (0.3 if side > 0 else 0)
+        q = [(x0, y - a - k * x0), (x1, y - a - k * x1), (x1, y + a + k * x1), (x0, y + a + k * x0)]
+        if side < 0: boolean(o, prism([(0, q), (TAB_T, q)]), "UNION")
+        else: boolean(o, prism([(-1, q), (TAB_T + 0.3, q)]))
     for x in HOOK_X:
         if x * side < 0: continue
-        w = BOSS_W / 2
-        sq = lambda i: [(x - w + i, -w + i), (x + w - i, -w + i), (x + w - i, w - i), (x - w + i, w - i)]
-        boolean(o, prism([(PLATE_T - 2, sq(0)), (PLATE_T + BOSS_H - 1, sq(0)), (PLATE_T + BOSS_H, sq(1))]), "UNION")
-        boolean(o, cyl(x, 0, -1, PLATE_T + BOSS_H + 1, MAIN_BOLT_D))
-        boolean(o, cyl(x, 0, -1, HEAD_DEPTH, HEAD_D))
-    for s in (-1, 1):
-        r, R = WALL_SCREW_D / 2, WALL_CSK_D / 2
-        boolean(o, lathe(side * WALL_SCREW_X, s * WALL_SCREW_Y, [(-1, r), (PLATE_T - (R - r), r), (PLATE_T, R), (PLATE_T + 1, R)]))
+        boolean(o, rail(x, FRUIT_Y, PLATE_T, -1.0), "UNION")
+    x, r, R = side * KEY_X, KEY_NECK_D / 2, KEY_HEAD_D / 2
+    boolean(o, cyl(x, KEY_Y - 9, -1, KEY_DEPTH, KEY_HEAD_D))                       # screw head goes in here ...
+    boolean(o, box(x - r, x + r, KEY_Y - 9, KEY_Y, -1, KEY_LIP + 0.5))             # ... and the plate drops onto the screw
+    boolean(o, box(x - R, x + R, KEY_Y - 9, KEY_Y, KEY_LIP, KEY_DEPTH))
     return o
+
+def rail(x, y, z, below, grow=0.0):
+    """male dovetail rail, wider at the bottom end; grow > 0 gives the matching cutter"""
+    y0, y1 = DT_BOT, DT_TOP
+    def lay(zz, w): return (z + zz, [(x - n1 - w, y + y0), (x + n1 + w, y + y0), (x + n0 + w, y + y1), (x - n0 - w, y + y1)])
+    n0, n1 = DT_NECK0 / 2, DT_NECK1 / 2; f, e = DT_FOOT, DT_FOOT + DT_WING
+    return prism([lay(below, 0), lay(f, 0), lay(e, DT_WING), lay(DT_H, DT_WING)])
+
+def rail_slot():
+    """female side: clearance all round, open at the bottom, 45 deg roof so it prints without supports"""
+    c, sl = DT_CLEAR, (DT_NECK1 - DT_NECK0) / 2 / (DT_TOP - DT_BOT)
+    ya, yb = MOUTH_Y - 9, DT_TOP + 0.1
+    n = lambda y: DT_NECK0 / 2 + sl * (DT_TOP - y) + c
+    lay = lambda z, w: (z, [(-n(ya) - w, ya), (n(ya) + w, ya), (n(yb) + w, yb), (-n(yb) - w, yb)])
+    e = DT_FOOT + DT_WING; w2 = DT_WING - 6.0
+    return prism([lay(-1, 0), lay(DT_FOOT - 0.1, 0), lay(e - 0.1, DT_WING), lay(DT_H + 0.25, DT_WING), lay(DT_H + 0.25 + 6.0, w2)])
 
 def make_fruit(spec):
     v, t = fruit_mesh(spec); o = new_obj("fruit", v, t); decimate(o, FRUIT_TRIS); o["skin_overhang"] = overhang(o)
-    w, p = BOSS_W / 2 + BOSS_CLEAR, PRESS / 2
-    pocket = BOSS_H + 0.4
-    boolean(o, box(-w, w, -w, w, -1, pocket))
-    boolean(o, cyl(0, 0, 1, TANG_ZC, INSERT_ACCESS_D))
-    z0, z1 = TANG_ZC - TANG_T / 2 - p, TANG_ZC + TANG_T / 2 + p
-    boolean(o, box(-ARM_W / 2 - p, ARM_W / 2 + p, MOUTH_Y - 9, TANG_TOP + 0.5, z0, z1))
-    boolean(o, lathe(0, 0, [(TANG_ZC, INSERT_D / 2), (z1 + INSERT_L, INSERT_D / 2), (z1 + INSERT_L + 0.5, 2.25), (BOLT_TIP_Z, 2.25)]))
+    p = PRESS / 2; w = ARM_W / 2 + p; z1 = ARM_Z0 + ARM_T + p
+    boolean(o, rail_slot())
+    boolean(o, box(-16, 16, MOUTH_Y - 9, DT_BOT, -1, DT_H + 0.25))                  # wide lead-in below the rail, no thin lips
+    boolean(o, box(-w, w, MOUTH_Y - 9, HEAD_Y1 + 0.3, -1, z1))                      # arm, inserted from behind
+    boolean(o, box(-w, w, HEAD_Y0, HEAD_Y1 + 0.3, -1, z1 + HEAD_OUT))               # T-head pocket; its floor carries the load
     yt = top_of(spec); sx, sz = PEG_W / 2 + p, PEG_T / 2 + p
     boolean(o, box(-sx, sx, yt - PEG_L - 0.6, yt + 12, FRUIT_CZ - sz, FRUIT_CZ + sz))
     boolean(o, box(-3.4, 3.4, yt + 0.35, yt + 14, FRUIT_CZ - sz - 0.2, FRUIT_CZ + sz + 0.4))   # room for the stem neck
     return o
 
 def hook_outline(i):
-    """J outline in (zf, y), inset by i. Arm on the wall side, tip on the room side."""
-    a0, a1 = TANG_ZC - ARM_T / 2 + i, TANG_ZC + ARM_T / 2 - i
-    t0, t1 = TANG_ZC - TANG_T / 2 + i, TANG_ZC + TANG_T / 2 - i
-    ri = THROAT / 2 + i; cx = TANG_ZC + ARM_T / 2 + THROAT / 2
-    top, sh = TANG_TOP - i, MOUTH_Y - i; n = 40; q = 1.2
-    p = [(t1 - q, top), (t0 + q, top), (t0, top - q), (t0, sh), (a0, sh)]
-    ang = np.linspace(math.pi, 2 * math.pi, n)
-    ro_a, ro_t = THROAT / 2 + ARM_T - i, THROAT / 2 + TIP_T - i
+    """J outline in (zf, y), inset by i. Head at the top sticks out to the room side."""
+    a0, a1, h1 = ARM_Z0 + i, ARM_Z0 + ARM_T - i, ARM_Z0 + ARM_T + HEAD_OUT - i
+    ri = THROAT / 2 + i; cx = ARM_Z0 + ARM_T + THROAT / 2
+    top, bot = HEAD_Y1 - i, HEAD_Y0 + i; n = 40; q = 1.0
+    p = [(h1 - q, top), (a0 + q, top), (a0, top - q)]
+    ang = np.linspace(math.pi, 2 * math.pi, n); ro_a, ro_t = THROAT / 2 + ARM_T - i, THROAT / 2 + TIP_T - i
     for k, a in enumerate(ang):                       # outer arc, blends arm depth into tip depth
         s = k / (n - 1); r = ro_a + (ro_t - ro_a) * s * s * (3 - 2 * s)
         p.append((cx + r * math.cos(a), HOOK_CY + r * math.sin(a)))
     rt = TIP_T / 2 - i; cy = HOOK_CY + TIP_UP - TIP_T / 2; ct = cx + THROAT / 2 + TIP_T / 2
     p += [(ct + rt * math.cos(a), cy + rt * math.sin(a)) for a in np.linspace(0, math.pi, 17)]
     p += [(cx + ri * math.cos(a), HOOK_CY + ri * math.sin(a)) for a in ang[::-1]]
-    p += [(a1, sh), (t1, sh), (t1, top - q)]
+    p += [(a1, bot), (h1, bot), (h1, top - q)]
     return p
 
 def make_hook():
     """built in print orientation: (x,y,z) = (zf, y, height along ARM_W)"""
     c = HOOK_CHAMFER
     o = prism([(0, hook_outline(c)), (c, hook_outline(0)), (ARM_W - c, hook_outline(0)), (ARM_W, hook_outline(c))])
-    m = ARM_W / 2
-    bolt = cyl(0, 0, -20, 20, MAIN_BOLT_D); bolt.data.transform(Matrix.Translation((TANG_ZC, 0, m)) @ Matrix.Rotation(math.pi / 2, 4, "Y"))
-    boolean(o, bolt)
-    for s in (-1, 1):
-        f = TANG_ZC + s * TANG_T / 2; a, b = sorted((f - s * GLUE_D, f + s * 2))
-        boolean(o, box(a, b, MOUTH_Y + 3, TANG_TOP - 3, m - GLUE_W / 2, m + GLUE_W / 2))
+    f, m = ARM_Z0 + ARM_T, ARM_W / 2
+    boolean(o, box(f - GLUE_D, f + 2, MOUTH_Y + 3, HEAD_Y0 - 3, m - GLUE_W / 2, m + GLUE_W / 2))   # optional glue slot
     return o
 
 def make_stem(style):
@@ -534,13 +525,13 @@ def main():
     t0 = time.time()
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     os.makedirs(os.path.join(OUT, "stl"), exist_ok=True)
-    hook_to_world = lambda x: Matrix(((0, 0, 1, x - ARM_W / 2), (0, 1, 0, 0), (1, 0, 0, PLATE_T), (0, 0, 0, 1)))
+    hook_to_world = lambda x: Matrix(((0, 0, 1, x - ARM_W / 2), (0, 1, 0, FRUIT_Y), (1, 0, 0, PLATE_T), (0, 0, 0, 1)))
     jobs = [("backplate_left", lambda: make_plate(-1), Matrix(), PLATE_COLOR), ("backplate_right", lambda: make_plate(1), Matrix(), PLATE_COLOR)]
     for x, s in zip(HOOK_X, FRUITS):
-        jobs.append(("fruit_" + s["name"], lambda s=s: make_fruit(s), Matrix.Translation((x, 0, PLATE_T)), s["color"]))
+        jobs.append(("fruit_" + s["name"], lambda s=s: make_fruit(s), Matrix.Translation((x, FRUIT_Y, PLATE_T)), s["color"]))
         jobs.append(("hook_" + s["name"], make_hook, hook_to_world(x), s["color"]))
         jobs.append(("stem_" + s["name"], lambda s=s: make_stem(s["stem"]),
-                     Matrix.Translation((x, top_of(s) + 0.4, PLATE_T + FRUIT_CZ - PEG_T / 2)), s["stem_color"]))
+                     Matrix.Translation((x, FRUIT_Y + top_of(s) + 0.4, PLATE_T + FRUIT_CZ - PEG_T / 2)), s["stem_color"]))
     rep, objs = {}, {}
     for name, fn, M, col in jobs:
         if ONLY and not any(k in name for k in ONLY.split(",")): continue

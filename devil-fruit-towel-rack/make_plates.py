@@ -29,12 +29,10 @@ HOOK = dict(LOAD, brim_type="outer_only", brim_width="3", enable_support="0")
 BLACK, GREEN, TEAL = "#161618", "#4E9A4B", "#178F86"
 F = [("1_purple", "#6B4FC0"), ("2_orange", "#FF7A12"), ("3_red", "#C81E26"), ("4_darkpurple", "#2E1F3D")]
 COLORS = [BLACK] + [c for _, c in F] + [GREEN, TEAL]
-CORE = [-11, 11, -28.4, 13, 0, 31]                    # 40 % gyroid block inside each fruit: peg pocket, bolt, insert, hook socket
-TABS = [[0.3, 13.5, s * 14 - 10, s * 14 + 10, 0, 7] for s in (-1, 1)]   # supports only under the two hidden tongue tabs
+CORE = [-17, 17, -28.4, 13, 0, 28]                    # 40 % gyroid block inside each fruit: rail slot + hook pocket
 # plate = (file name, colour index, [(part, x, y, params, [(helper box, subtype, params)])])   x,y = position of the STL origin on the bed
-P = [("1_backplate_black", 1, [("backplate_left", 221, 172, dict(LOAD, enable_support="1", support_type="normal(manual)", support_on_build_plate_only="1", brim_type="no_brim"),
-                                [(t, "support_enforcer", {}) for t in TABS]),
-                               ("backplate_right", 28, 84, dict(LOAD, enable_support="0", brim_type="no_brim"), [])])]
+PLATE = dict(LOAD, enable_support="0", brim_type="no_brim")
+P = [("1_backplate_black", 1, [("backplate_left", 221, 184, PLATE, []), ("backplate_right", 28, 78, PLATE, [])])]
 for i, (n, _) in enumerate(F):
     P.append((f"{i + 2}_fruit_hook_{n}", i + 2, [("fruit_" + n, 90, 130, FRUIT, [(CORE, "modifier_part", LOAD)]), ("hook_" + n, 145, 160, HOOK, [])]))
 P.append(("6_stems_green", 6, [("stem_1_purple", 80, 140, STEM, []), ("stem_3_red", 130, 140, STEM, []), ("stem_4_darkpurple", 180, 140, STEM, [])]))
