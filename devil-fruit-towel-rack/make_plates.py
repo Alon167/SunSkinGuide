@@ -5,14 +5,15 @@
 
 Output: plates/devil-fruit-towel-rack.3mf (all plates), plates/single/*.3mf, plates/slice_report.json
 """
-import argparse, json, math, os, re, shutil, struct, subprocess, sys, tempfile, zipfile
+import argparse, json, os, re, shutil, struct, subprocess, sys, tempfile, zipfile
+from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 ap = argparse.ArgumentParser()
 ap.add_argument("--studio", required=True, help="path of the bambu-studio executable")
 ap.add_argument("--resources", help="Bambu Studio 'resources' folder (default: next to the executable)")
 ap.add_argument("--printer", default="Bambu Lab P1S 0.4 nozzle")
 ap.add_argument("--process", default="0.20mm Standard @BBL X1C")
-ap.add_argument("--filament", default="Generic PETG")
+ap.add_argument("--filament", default="Generic PLA")
 ap.add_argument("--work", help="scratch folder"); ap.add_argument("--work-alias", help="how the studio process sees --work (chroot/containers)")
 ap.add_argument("--no-slice", action="store_true")
 A = ap.parse_args()
@@ -25,7 +26,7 @@ LOAD = {"wall_loops": "4", "sparse_infill_density": "40%", "sparse_infill_patter
 LIGHT = {"wall_loops": "4", "sparse_infill_density": "15%", "sparse_infill_pattern": "gyroid"}
 FRUIT = dict(LIGHT, layer_height="0.16", enable_support="0")
 STEM = dict(LIGHT, brim_type="outer_only", brim_width="4", enable_support="0")
-HOOK = dict(LOAD, brim_type="outer_only", brim_width="3", enable_support="0")
+HOOK = dict(LOAD, layer_height="0.16", wall_loops="6", brim_type="outer_only", brim_width="3", enable_support="0")
 BLACK, GREEN, TEAL = "#161618", "#4E9A4B", "#178F86"
 F = [("1_purple", "#6B4FC0"), ("2_orange", "#FF7A12"), ("3_red", "#C81E26"), ("4_darkpurple", "#2E1F3D")]
 COLORS = [BLACK] + [c for _, c in F] + [GREEN, TEAL]
@@ -72,7 +73,7 @@ def fix_names(src, dst, names):
             zo.writestr(it, b)
 
 machine = cfg("machine", A.printer, {}, "machine.json")
-process = cfg("process", A.process, dict(name="Devil fruit rack 0.20mm", inherits=A.process, **{"from": "User"}, **LOAD, curr_bed_type="Textured PEI Plate"), "process.json")
+process = cfg("process", A.process, dict(name="Devil fruit rack 0.20mm", inherits=A.process, **{"from": "User"}, **LOAD, enable_prime_tower="0", curr_bed_type="Textured PEI Plate"), "process.json")
 
 def build(plates, out):
     cols = sorted({p[1] for p in plates}); idx = {c: i + 1 for i, c in enumerate(cols)}; names = {}; lst = []; n = 0
@@ -85,7 +86,7 @@ def build(plates, out):
             objs.append(ent(part + ".stl", "normal_part", {}))
             for k, (b, sub, pr) in enumerate(helpers):
                 f = f"{'infill40' if sub == 'modifier_part' else 'support'}_{part}_{k}.stl"; box_stl(os.path.join(WORK, f), b); objs.append(ent(f, sub, pr))
-            asm.append(dict(assemble_index=n, print_params=prm))
+            asm.append(dict(assemble_index=n, print_params=dict(prm, extruder=str(idx[c]))))
         lst.append(dict(plate_name=name, need_arrange=False, plate_params={}, objects=objs, assembled_params=asm))
     json.dump(dict(plates=lst), open(os.path.join(WORK, "list.json"), "w"), indent=1)
     run("--load-settings", machine + ";" + process, "--load-filaments", ";".join(fil), "--load-assemble-list", seen("list.json"), "--export-3mf", seen("raw.3mf"))
@@ -93,22 +94,25 @@ def build(plates, out):
 
 def slice_info(path):
     """slice every plate with Bambu Studio and read time / weight / warnings back"""
-    shutil.copy(path, os.path.join(WORK, "in.3mf")); run("--slice", "0", "--export-3mf", seen("sliced.3mf"), seen("in.3mf"))
-    z = zipfile.ZipFile(os.path.join(WORK, "sliced.3mf")); x = z.read("Metadata/slice_info.config").decode(); r = []
+    b = os.path.basename(path)[:-4]; shutil.copy(path, os.path.join(WORK, "in_" + b + ".3mf"))
+    run("--slice", "0", "--export-3mf", seen("sliced_" + b + ".3mf"), seen("in_" + b + ".3mf"))
+    z = zipfile.ZipFile(os.path.join(WORK, "sliced_" + b + ".3mf")); x = z.read("Metadata/slice_info.config").decode(); r = []
     for p in re.findall(r"<plate>.*?</plate>", x, re.S):
         m = dict(re.findall(r'<metadata key="(\w+)" value="([^"]*)"', p)); w = re.findall(r"<warning [^>]*>", p)
         fl = re.findall(r'<filament [^>]*used_m="([\d.]+)" used_g="([\d.]+)"', p)
-        r.append(dict(index=int(m["index"]), minutes=round(int(m["prediction"]) / 60), grams=float(m["weight"]), meters=sum(float(a) for a, _ in fl), support_used=m.get("support_used"), warnings=w))
+        if len(fl) != 1: sys.exit(f"{b} plate {m['index']}: {len(fl)} filaments on a single-colour plate")
+        r.append(dict(index=int(m["index"]), minutes=round(int(m["prediction"]) / 60), grams=float(m["weight"]), color=re.search(r'<filament [^>]*color="([^"]*)"', p)[1], meters=sum(float(a) for a, _ in fl), support_used=m.get("support_used"), warnings=w))
     return r
 
 out = os.path.join(HERE, "plates"); master = os.path.join(out, "devil-fruit-towel-rack.3mf")
-build(P, master); print("master", os.path.getsize(master) // 1000, "KB")
-rep = {}
+single = lambda p: os.path.join(out, "single", p[0] + ".3mf")
+build(P, master)
+for p in P: build([p], single(p))
+print("master", os.path.getsize(master) // 1000, "KB")
 if not A.no_slice:
-    rep = {"printer": A.printer, "process": A.process, "filament": A.filament, "plates": [dict(name=p[0], **s) for p, s in zip(P, slice_info(master))]}
-    for r in rep["plates"]: print(r)
-for p in P:
-    f = os.path.join(out, "single", p[0] + ".3mf"); build([p], f)
-    if rep:
-        s = slice_info(f)[0]; rep.setdefault("single", []).append(dict(name=p[0], minutes=s["minutes"], grams=s["grams"], warnings=s["warnings"])); print("single", rep["single"][-1])
-if rep: json.dump(rep, open(os.path.join(out, "slice_report.json"), "w"), indent=1)
+    with ThreadPoolExecutor(4) as ex: res = list(ex.map(slice_info, [master] + [single(p) for p in P]))
+    rep = {"printer": A.printer, "process": A.process, "filament": A.filament, "plates": [dict(name=p[0], **s) for p, s in zip(P, res[0])],
+           "single": [dict(name=p[0], minutes=r[0]["minutes"], grams=r[0]["grams"], warnings=r[0]["warnings"]) for p, r in zip(P, res[1:])]}
+    for a, b in zip(rep["plates"], rep["single"]): print(a, "| single file:", b["minutes"], b["grams"], b["warnings"])
+    print("total h", round(sum(r["minutes"] for r in rep["plates"]) / 60, 1), "g", round(sum(r["grams"] for r in rep["plates"])))
+    json.dump(rep, open(os.path.join(out, "slice_report.json"), "w"), indent=1)

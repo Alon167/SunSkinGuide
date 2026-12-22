@@ -1,0 +1,137 @@
+{
+ "printer": "Bambu Lab P1S 0.4 nozzle",
+ "process": "0.20mm Standard @BBL X1C",
+ "filament": "Generic PLA",
+ "plates": [
+  {
+   "name": "1_backplate_left_black",
+   "index": 1,
+   "minutes": 325,
+   "grams": 162.46,
+   "color": "#161618",
+   "meters": 54.47,
+   "support_used": "false",
+   "warnings": []
+  },
+  {
+   "name": "2_backplate_right_black",
+   "index": 2,
+   "minutes": 314,
+   "grams": 157.46,
+   "color": "#161618",
+   "meters": 52.79,
+   "support_used": "false",
+   "warnings": []
+  },
+  {
+   "name": "3_fruit_hook_1_purple",
+   "index": 3,
+   "minutes": 165,
+   "grams": 62.04,
+   "color": "#6B4FC0",
+   "meters": 20.8,
+   "support_used": "false",
+   "warnings": []
+  },
+  {
+   "name": "4_fruit_hook_2_orange",
+   "index": 4,
+   "minutes": 173,
+   "grams": 59.96,
+   "color": "#FF7A12",
+   "meters": 20.1,
+   "support_used": "false",
+   "warnings": []
+  },
+  {
+   "name": "5_fruit_hook_3_red",
+   "index": 5,
+   "minutes": 135,
+   "grams": 51.74,
+   "color": "#C81E26",
+   "meters": 17.35,
+   "support_used": "false",
+   "warnings": []
+  },
+  {
+   "name": "6_fruit_hook_4_darkpurple",
+   "index": 6,
+   "minutes": 167,
+   "grams": 59.35,
+   "color": "#2E1F3D",
+   "meters": 19.9,
+   "support_used": "false",
+   "warnings": []
+  },
+  {
+   "name": "7_stems_green",
+   "index": 7,
+   "minutes": 19,
+   "grams": 4.86,
+   "color": "#4E9A4B",
+   "meters": 1.63,
+   "support_used": "false",
+   "warnings": []
+  },
+  {
+   "name": "8_stem_teal",
+   "index": 8,
+   "minutes": 12,
+   "grams": 1.84,
+   "color": "#178F86",
+   "meters": 0.62,
+   "support_used": "false",
+   "warnings": []
+  }
+ ],
+ "single": [
+  {
+   "name": "1_backplate_left_black",
+   "minutes": 325,
+   "grams": 162.45,
+   "warnings": []
+  },
+  {
+   "name": "2_backplate_right_black",
+   "minutes": 314,
+   "grams": 157.46,
+   "warnings": []
+  },
+  {
+   "name": "3_fruit_hook_1_purple",
+   "minutes": 165,
+   "grams": 62.04,
+   "warnings": []
+  },
+  {
+   "name": "4_fruit_hook_2_orange",
+   "minutes": 174,
+   "grams": 59.96,
+   "warnings": []
+  },
+  {
+   "name": "5_fruit_hook_3_red",
+   "minutes": 135,
+   "grams": 51.74,
+   "warnings": []
+  },
+  {
+   "name": "6_fruit_hook_4_darkpurple",
+   "minutes": 167,
+   "grams": 59.35,
+   "warnings": []
+  },
+  {
+   "name": "7_stems_green",
+   "minutes": 19,
+   "grams": 4.86,
+   "warnings": []
+  },
+  {
+   "name": "8_stem_teal",
+   "minutes": 12,
+   "grams": 1.84,
+   "warnings": []
+  }
+ ]
+}
