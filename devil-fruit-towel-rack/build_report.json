@@ -224,23 +224,23 @@
    "color": "#4E9A4B"
   },
   "fruit_4_darkpurple": {
-   "triangles": 166696,
+   "triangles": 167580,
    "non_manifold_edges": 0,
    "boundary_edges": 0,
    "non_manifold_verts": 0,
    "bad_winding": 0,
-   "volume_cm3": 83.79,
+   "volume_cm3": 70.25,
    "shells": 1,
    "self_intersections": 0,
    "size_mm": [
-    65.27,
-    59.45,
-    46.15
+    62.15,
+    62.65,
+    46.46
    ],
    "fits_bed": true,
-   "min_z": -0.0006,
-   "overhang_gt55deg_mm2": 604.9,
-   "visible_skin_overhang_gt55deg_mm2": 28.5,
+   "min_z": -0.0009,
+   "overhang_gt55deg_mm2": 837.3,
+   "visible_skin_overhang_gt55deg_mm2": 290.5,
    "watertight": true,
    "color": "#2E1F3D"
   },
@@ -301,7 +301,7 @@
   "hook_3_red x backplate_right": 0.0,
   "fruit_4_darkpurple x hook_4_darkpurple": 0.0,
   "fruit_4_darkpurple x stem_4_darkpurple": 0.0,
-  "fruit_4_darkpurple x backplate_right": 236829.75,
+  "fruit_4_darkpurple x backplate_right": 236541.21,
   "hook_4_darkpurple x backplate_right": 0.0
  },
  "all_watertight": true,

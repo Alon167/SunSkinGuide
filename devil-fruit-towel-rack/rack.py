@@ -35,7 +35,8 @@ CLICK_W = 4.0
 FRUIT_D = 65.0
 FRUIT_CZ = 14.0                 # fruit centre above the plate face (flat back at zf 0)
 MOUTH_Y = -28.5                 # flat seat for the hook shoulder
-MAX_OVERHANG = 48.0             # deg from vertical, enforced on every fruit
+MAX_OVERHANG = 48.0             # deg from vertical, enforced on every fruit (flat back on the bed)
+BULB_OVERHANG = 60.0            # same for the bulb fruit, which is printed standing on its foot
 VOXEL = 0.40
 FRUIT_TRIS = 170000
 
@@ -66,7 +67,7 @@ FRUITS = [  # name, texture, base radius, texture settings, stem style, colours
     dict(name="1_purple", kind="swirl", R=29.9, seeds=54, seed=4, stem="branch", color="#6B4FC0", stem_color="#4E9A4B"),
     dict(name="2_orange", kind="flame", R=28.1, seeds=62, seed=7, stem="fork", color="#FF7A12", stem_color="#178F86"),
     dict(name="3_red", kind="heart", R=0, seeds=42, seed=5, stem="mirror", color="#C81E26", stem_color="#4E9A4B"),
-    dict(name="4_darkpurple", kind="eyeflame", R=27.6, seeds=40, seed=11, stem="branch", color="#2E1F3D", stem_color="#4E9A4B"),
+    dict(name="4_darkpurple", kind="bulb", R=27.6, seeds=20, seed=3, stem="branch", color="#2E1F3D", stem_color="#4E9A4B"),
 ]
 PLATE_COLOR = "#161618"
 # =============================================================================
@@ -225,8 +226,7 @@ def texture(spec, q, d, C, N, rs):
         return H
     # flames: overlapping scales that point up to the stem and lean outwards at the tip
     H = np.zeros(len(q))
-    if kind == "flame": w0, L, lift, dome, p, lean = 5.8, 16.0, 3.4, 1.9, 3.8, 0.9
-    else:               w0, L, lift, dome, p, lean = 6.6, 17.5, 3.0, 2.6, 4.2, 1.1
+    w0, L, lift, dome, p, lean = 5.8, 16.0, 3.4, 1.9, 3.8, 0.9
     for i in range(n):
         near = np.nonzero(D[:, i] < (L + 7) ** 2)[0]
         w = q[near] - C[i]
@@ -240,12 +240,66 @@ def texture(spec, q, d, C, N, rs):
         l = np.hypot(u, v); a = np.arctan2(v, u) / (2 * np.pi)
         t = l / p - hand[i] * a - ph[i]; x = (0.5 - np.abs(t - np.round(t))) * p
         disc = 1 - sstep(w0 * 0.72, w0 * 0.92, l)
-        if kind == "eyeflame": h += 1.0 * np.sqrt(np.clip(1 - (l / (w0 * .92)) ** 2, 0, 1))
         h -= 1.15 * disc * np.exp(-(x / 0.95) ** 2) * sstep(0.8, 1.6, l)
         H[near] = np.maximum(H[near], np.where(inside, h, 0))
     return H
 
+# bulb fruit: round bulbs, each with a pupil in a shallow crater and one curling flame tip
+BULB_CORE, BULB_C, BULB_R = 25.0, 20.6, 9.7      # core radius, radius the bulb centres sit on, bulb radius
+BULB_FOOT_Y, BULB_FOOT_R = -27.3, 15.0           # flat foot that the fruit is printed on
+unit = lambda v: v / np.linalg.norm(v, axis=-1, keepdims=True)
+
+def bulb_seeds(n, rs):
+    p = unit(rs.normal(size=(60000, 3))) * BULB_C; p = p[p[:, 2] > 1.5 - FRUIT_CZ]
+    a = np.degrees(np.arccos(p[:, 1] / BULB_C)); p = p[(a > 33) & (a < 158)]      # free zone for the stem and the hook
+    c = p[rs.choice(len(p), n, replace=False)]
+    for _ in range(60):
+        lab = np.argmin(((p[:, None] - c[None]) ** 2).sum(2), 1); c = unit(np.stack([p[lab == i].mean(0) for i in range(n)])) * BULB_C
+    return c
+
+def bulb_tip(c, cs):
+    """centre line and radii of a flame tip: rises to the stem, leans into the gap between neighbours, curls outwards"""
+    N = unit(c); V = np.array([0, 1.0, 0]) - N * N[1]; V = unit(unit(V) + [0, 0.35, 0]); U = unit(np.cross(V, N)); best = None
+    others = cs[np.linalg.norm(cs - c, axis=1) > 1e-6]
+    for a in np.radians(np.arange(-42, 43, 6)):
+        D = V * math.cos(a) + U * math.sin(a); m = np.linalg.norm(others - (c + D * 15 + N * 5), axis=1).min() - 1.2 * abs(a)
+        if best is None or m > best[0]: best = (m, a, D)
+    _, a, D = best; S = unit(np.cross(D, N)) * (1 if a >= 0 else -1); t = np.linspace(0, 1, 41)[:, None]
+    P = c + D * (3 + 15 * t) + N * (1 + 1.5 * t + 4.5 * t ** 2.2) + S * (3.4 * np.sin(np.pi * t) - 2.4 * t ** 2)
+    return P, 5.6 * (1 - t[:, 0]) ** 1.05 + 1.25
+
+def bulb_sdf(p, c, cs):
+    N = unit(c); P, r = bulb_tip(c, cs); t = np.full(len(p), 1e3)
+    for a, b, ra, rb in zip(P[:-1], P[1:], r[:-1], r[1:]):
+        ba = b - a; h = np.clip(((p - a) @ ba) / (ba @ ba), 0, 1)
+        t = np.minimum(t, np.linalg.norm(p - a - h[:, None] * ba, axis=1) - (ra + (rb - ra) * h))
+    d = smin(np.linalg.norm(p - c, axis=1) - BULB_R, t, 4.0)
+    E = unit(N + [0, -0.1, 0]); q = p - c; x = q @ E; rad = np.sqrt(np.maximum((q ** 2).sum(1) - x ** 2, 0))
+    d = -smin(-d, np.hypot(rad, x - BULB_R - 3.2) - 6.2, 0.8)                     # crater
+    return np.minimum(d, np.linalg.norm(q - E * (BULB_R - 2.6), axis=1) - 3.5)    # pupil
+
+def bulb_mesh(spec):
+    h = VOXEL; lo, hi = np.array([-42.0, BULB_FOOT_Y - 1.2, -2 * h]), np.array([42.0, 42, 54]); top = spec["R"]
+    ax = [lo[i] + h * np.arange(int(math.ceil((hi[i] - lo[i]) / h)) + 1) for i in range(3)]
+    G = np.stack(np.meshgrid(*ax, indexing="ij"), -1).reshape(-1, 3) - [0, 0, FRUIT_CZ]
+    F = np.linalg.norm(G, axis=1) - BULB_CORE; cs = bulb_seeds(spec["seeds"], np.random.RandomState(spec["seed"]))
+    for c in cs:
+        m = np.nonzero(((G - c) ** 2).sum(1) < 27 ** 2)[0]; F[m] = np.minimum(F[m], bulb_sdf(G[m], c, cs))
+    a = np.hypot(G[:, 0], G[:, 2])
+    F = np.minimum(F, np.maximum(np.maximum(a - 5.2 - np.maximum(top - G[:, 1], 0) * 0.8, G[:, 1] - top), -G[:, 1]))   # stem foot
+    F = np.maximum(F, -np.maximum(a - 5.6, top - G[:, 1]))                                                            # free space above it
+    F = np.minimum(F, np.maximum(a - BULB_FOOT_R, G[:, 1] + 18))                                                # flat foot, hidden behind the lowest bulbs
+    F = np.clip(F, -1.6, 1.6).reshape([len(x) for x in ax]); shp = F.shape
+    F = np.maximum(F, (BULB_FOOT_Y - G[:, 1]).reshape(shp))
+    self_support(F.transpose(0, 2, 1), BULB_OVERHANG)                             # overhangs seen from the foot, along y
+    F = np.maximum(np.maximum(F, (BULB_FOOT_Y - G[:, 1]).reshape(shp)), -(G[:, 2] + FRUIT_CZ).reshape(shp))
+    F[[0, -1]] = 1; F[:, [0, -1]] = 1; F[:, :, [0, -1]] = 1
+    v, t = largest_shell(*marching_tets(F, lo, h)); v[np.abs(v[:, 2]) < 0.05 * h, 2] = 0
+    y = np.abs(v[:, 1] - BULB_FOOT_Y) < 0.05 * h; v[y, 1] = BULB_FOOT_Y
+    return v, t
+
 def fruit_mesh(spec):
+    if spec["kind"] == "bulb": return bulb_mesh(spec)
     rs = np.random.RandomState(spec["seed"]); f = base_sdf(spec); h = VOXEL
     lo, hi = np.array([-37.0, -37, -2 * h]), np.array([37.0, 40, 52])
     ax = [lo[i] + h * np.arange(int(math.ceil((hi[i] - lo[i]) / h)) + 1) for i in range(3)]
@@ -610,7 +664,7 @@ def render(objs):
     sc.view_settings.view_transform = "Standard"
     xs = [o.matrix_world.translation.x for n, o in objs.items() if n.startswith("fruit")]
     shots = {"hero": ((-170, 40, 640), (0, -14, 20), 45, 1600, 900), "front": ((0, 0, 1100), (0, -14, 20), 80, 1600, 700), "side": ((-420, 30, 60), (-150, -14, 40), 50, 1000, 900)}
-    if ONLY: shots = {"part_%d" % i: ((x - 60, 25, 330), (x, -14, 30), 72, 900, 900) for i, x in enumerate(xs)}
+    if ONLY: shots = {"part_%d" % i: ((x - 60, 60, 330), (x, 22, 30), 72, 900, 900) for i, x in enumerate(xs)}
     for n, (eye, tgt, lens, W, H) in shots.items():
         look(cam, eye, tgt); cam.data.lens = lens; sc.render.resolution_x, sc.render.resolution_y = W, H
         sc.render.filepath = os.path.join(OUT, "renders", n + ".png"); bpy.ops.render.render(write_still=True)
