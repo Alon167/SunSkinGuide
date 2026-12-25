@@ -1,6 +1,6 @@
 # Double cup dispenser, swirl-fruit relief + straw-hat skull badge
 
-Print `output/cup_dispenser.stl` (one part, upright, no supports). 212 x 110 x 200 mm, bore 84 mm, wall 3.5 mm.
+Print `output/cup_dispenser_bambu.3mf` in Bambu Studio (settings included), or `output/cup_dispenser.stl` in any slicer. One part, upright, no supports. 212 x 110 x 200 mm, bore 84 mm, wall 3.5 mm.
 
 Both towers are the same and take cups with a rim of 68-82 mm. A stepped seat in the floor centres the bottom cup:
 
@@ -13,8 +13,15 @@ Both towers are the same and take cups with a rim of 68-82 mm. A stepped seat in
 
 Quick test: lay a bank card (85.6 mm) across the cup. It must stick out on both sides.
 
-Checked with virtual cups (`fit.py`), mesh check (`check.py`) and PrusaSlicer 2.7.2 on a 220 x 220 bed
-(0.2 mm, 3 walls, 15 % gyroid, no supports, generic speeds): 509 g, about 18 h.
+Settings in the 3MF: 0.24 mm layers, 3 walls, 10 % gyroid. PrusaSlicer 2.7.2 estimates with Bambu-like speeds:
+
+| layer / walls / infill | time | filament |
+|---|---|---|
+| 0.20 / 3 / 15 % | 14.6 h | 509 g |
+| **0.24 / 3 / 10 %** | **11.6 h** | **486 g** |
+| 0.28 / 2 / 10 % | 9.6 h | 396 g, hollow walls |
+
+Also checked with virtual cups (`fit.py`) and a mesh check (`check.py`).
 **Not test printed, not opened in Bambu Studio.** Cup sizes come from supplier listings, not from measured cups.
 
     pip install numpy trimesh manifold3d numba pillow
