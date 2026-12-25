@@ -2,8 +2,8 @@
 """Double cup dispenser with swirl-fruit / cloud relief and a straw-hat skull badge.
 
     pip install numpy trimesh manifold3d numba
-    python cup_dispenser/generate.py                      # spec version, relief up to 1.6 mm
-    python cup_dispenser/generate.py --relief 3.6 --name double_cup_dispenser_onepiece_deep
+    python cup_dispenser/generate.py
+    python cup_dispenser/generate.py --relief 1.6         # flatter decoration
     python cup_dispenser/generate.py --inner 76           # other cup size
 
 How it works: all decoration is a height map (mm above the surface). Each tower is a cylinder whose radius is
@@ -18,11 +18,11 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--inner", type=float, default=84.0, help="inner diameter of a tower")
 ap.add_argument("--wall", type=float, default=3.5)
 ap.add_argument("--height", type=float, default=200.0)
-ap.add_argument("--relief", type=float, default=1.6, help="highest point of the relief above the wall")
+ap.add_argument("--relief", type=float, default=3.6, help="highest point of the relief above the wall")
 ap.add_argument("--slot", type=float, default=33.0, help="width of the front opening")
 ap.add_argument("--grid", type=float, default=0.2, help="height map resolution on the towers")
 ap.add_argument("--tol", type=float, help="mesh simplification tolerance, default 0.025 (0.035 for deep relief)")
-ap.add_argument("--name", default="double_cup_dispenser_onepiece")
+ap.add_argument("--name", default="cup_dispenser")
 ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "output"))
 A = ap.parse_args()
 
@@ -31,7 +31,10 @@ R = R_IN + A.wall
 SCALE_W = (2 * R - 91.0)                 # base grows with the towers
 WIDTH, DEPTH = 212.0 + 2 * SCALE_W, 110.0 + SCALE_W
 BASE_H, BASE_CH, BASE_R = 20.0, 4.0, 24.0
-FLOOR = 8.0                              # cups stand this high above the table
+# stepped seat: every cup stands flat on the first ring that is narrower than its bottom, so the stack is centred.
+# (radius, height above the table) of each flat ring, inside out; bottoms of about 42-46, 48-53 and 55-58 mm.
+SEAT = [(23.5, 4.0), (27.0, 6.0), (29.4, 8.0)]
+FLOOR = 10.0                             # flat floor around the seat
 CX = 52.0 + SCALE_W / 2                  # tower centres at +-CX
 BADGE_Y = -DEPTH / 2 + 1.0               # badge face; its relief is 1.0 high and ends at -DEPTH/2
 BASE_Y0, BASE_Y1 = BADGE_Y + 3.0, DEPTH / 2
@@ -465,7 +468,10 @@ def build():
 
     outer = tower_outer(S, BASE_H - 6)
     rim = 0.8
-    bore = lathe([(0, FLOOR), (R_IN - 2, FLOOR), (R_IN, FLOOR + 2), (R_IN, Z1 - rim), (R_IN + rim + 1, Z1 + 1), (0, Z1 + 1)])
+    seat = [(0, SEAT[0][1])]
+    for (r, z), up in zip(SEAT, [z for _, z in SEAT[1:]] + [FLOOR]):
+        seat += [(r, z), (r, up - 0.4), (r + 0.4, up)]          # small lead-in at every edge
+    bore = lathe(seat + [(R_IN - 2, FLOOR), (R_IN, FLOOR + 2), (R_IN, Z1 - rim), (R_IN + rim + 1, Z1 + 1), (0, Z1 + 1)])
     slot = extrude_y(slot_profile(A.slot, slot_z, Z1, tch), -R - 10, 0)
 
     x1 = WIDTH / 2

@@ -9,7 +9,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("stl"); ap.add_argument("png")
 ap.add_argument("--az", type=float, default=0); ap.add_argument("--el", type=float, default=18)
 ap.add_argument("--zoom", type=float, default=1); ap.add_argument("--at", default="0,0,97")
-ap.add_argument("--size", default="1600,1200"); ap.add_argument("--color", default="70,71,74")
+ap.add_argument("--size", default="1600,1200"); ap.add_argument("--color", default="66,67,70")
+ap.add_argument("--extra", action="append", default=[], help="more.stl:r,g,b")
 a = ap.parse_args()
 
 @njit(cache=True)
@@ -31,7 +32,11 @@ def raster(P, F, W, H):
     return zb, ib
 
 W, H = map(int, a.size.split(",")); ss = 2; w, h = W*ss, H*ss
-m = trimesh.load(a.stl)
+m = trimesh.load(a.stl); fc = [np.tile([float(v) for v in a.color.split(',')], (len(m.faces), 1))]
+for e in a.extra:
+    q_, c_ = e.rsplit(':', 1); q_ = trimesh.load(q_)
+    fc.append(np.tile([float(v) for v in c_.split(',')], (len(q_.faces), 1))); m = trimesh.util.concatenate([m, q_])
+fc = np.vstack(fc)
 az, el = math.radians(a.az), math.radians(a.el)
 view = np.array([math.sin(az)*math.cos(el), -math.cos(az)*math.cos(el), math.sin(el)])   # towards the camera
 right = np.array([math.cos(az), math.sin(az), 0]); up = np.cross(view, right)
@@ -63,7 +68,7 @@ fade = np.clip(n@L/0.35, 0, 1); lit = 1 - (1 - lit)*fade
 dif = 0.16 + 0.72*np.clip((n@L + 0.35)/1.35, 0, 1)**1.3*(0.35 + 0.65*lit) + 0.30*np.clip((n@F + 0.3)/1.3, 0, 1)
 spec = 0.22*np.clip(n@hv, 0, 1)**18*lit
 img = np.full((h, w, 3), 226.0)
-col = np.array([float(v) for v in a.color.split(",")])
+col = fc[ib[hit]]
 # depth based occlusion
 zf = np.where(hit, zb, -60).astype(np.float32); ao = 0
 for r in (4, 10, 24):
